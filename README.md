@@ -6,10 +6,16 @@ Live: https://buddykit.dev · by [@dyorbuddy](https://x.com/dyorbuddy)
 
 ## Tools
 
-| Tool | Status | Path |
+| Tool | Path | What it does |
 |---|---|---|
-| Cost per task | live | `/ai/cost-per-task/` |
-| Cache planner, Strict schema check, MCP config, Secret scrubber, Claude Code spend | soon | — |
+| Cost per task | `/ai/cost-per-task/` | Price of one request across 50+ models, per day and month |
+| Cache planner | `/ai/cache-planner/` | What each provider caches, where breakpoints go, which lines break the cache |
+| Strict schema check | `/ai/strict-schema/` | Will OpenAI, Anthropic and Gemini accept a JSON Schema in strict mode, plus a fixed version |
+| MCP config | `/ai/mcp-config/` | One server → configs for Claude Code, Claude Desktop, Cursor, VS Code and Codex |
+| Secret scrubber | `/ai/secret-scrubber/` | Keys, tokens, emails and IPs → stable labels, and back |
+| Claude Code spend | `/ai/claude-code-spend/` | Local Claude Code logs → cost at API prices by day, project and model |
+
+Provider rules in `src/lib/cache.ts`, `src/lib/schema.ts` and `src/lib/mcp.ts` were checked on 2026-12-05. OpenAI's site, Cursor's docs and Codex's docs were not reachable that day; those rules come from Azure's copy of the OpenAI guide, search excerpts and the Codex source, and the UI says so.
 
 ## Run locally
 

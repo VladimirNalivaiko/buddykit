@@ -25,6 +25,13 @@ function pickTiers(cost) {
     .sort((a, b) => a.above - b.above);
 }
 
+// Some models have a faster, pricier mode (e.g. Claude Code fast mode).
+function pickFast(m) {
+  const f = m.experimental?.modes?.fast?.cost;
+  if (!f || !num(f.input) || !num(f.output)) return null;
+  return { input: f.input, output: f.output, cacheRead: num(f.cache_read), cacheWrite: num(f.cache_write) };
+}
+
 function reduce(api) {
   const models = [];
   for (const pid of PROVIDERS) {
@@ -53,6 +60,7 @@ function reduce(api) {
         reasoning: num(c.reasoning),
         batch: BATCH[pid] ?? null,
         tiers: pickTiers(c),
+        fast: pickFast(m),
       });
     }
   }

@@ -16,7 +16,13 @@
    "cacheWrite": 10,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": {
+    "input": 16,
+    "output": 80,
+    "cacheRead": 0.4,
+    "cacheWrite": 20
+   }
   },
   {
    "provider": "anthropic",
@@ -39,7 +45,8 @@
      "output": 2.5,
      "cacheRead": 0.05
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -55,7 +62,8 @@
    "cacheWrite": 2.5,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -71,7 +79,13 @@
    "cacheWrite": 5,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": {
+    "input": 8,
+    "output": 40,
+    "cacheRead": 0.4,
+    "cacheWrite": 10
+   }
   },
   {
    "provider": "anthropic",
@@ -87,7 +101,8 @@
    "cacheWrite": 12.5,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -103,7 +118,13 @@
    "cacheWrite": 6.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": {
+    "input": 10,
+    "output": 50,
+    "cacheRead": 1,
+    "cacheWrite": 12.5
+   }
   },
   {
    "provider": "anthropic",
@@ -119,7 +140,8 @@
    "cacheWrite": 2.5,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -135,7 +157,8 @@
    "cacheWrite": 12.5,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -151,7 +174,8 @@
    "cacheWrite": 6.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -167,7 +191,8 @@
    "cacheWrite": 6.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -183,7 +208,8 @@
    "cacheWrite": 3.75,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -199,7 +225,8 @@
    "cacheWrite": 6.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -215,7 +242,8 @@
    "cacheWrite": 1.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "anthropic",
@@ -231,7 +259,8 @@
    "cacheWrite": 1.25,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "openai",
@@ -254,7 +283,13 @@
      "output": 60,
      "cacheRead": 0.8
     }
-   ]
+   ],
+   "fast": {
+    "input": 16,
+    "output": 80,
+    "cacheRead": 0.8,
+    "cacheWrite": 20
+   }
   },
   {
    "provider": "openai",
@@ -277,7 +312,13 @@
      "output": 15,
      "cacheRead": 0.2
     }
-   ]
+   ],
+   "fast": {
+    "input": 4,
+    "output": 20,
+    "cacheRead": 0.2,
+    "cacheWrite": 5
+   }
   },
   {
    "provider": "openai",
@@ -300,7 +341,13 @@
      "output": 7.5,
      "cacheRead": 0.1
     }
-   ]
+   ],
+   "fast": {
+    "input": 2,
+    "output": 10,
+    "cacheRead": 0.1,
+    "cacheWrite": 2.5
+   }
   },
   {
    "provider": "openai",
@@ -323,7 +370,13 @@
      "output": 15,
      "cacheRead": 0.2
     }
-   ]
+   ],
+   "fast": {
+    "input": 4,
+    "output": 20,
+    "cacheRead": 0.2,
+    "cacheWrite": 5
+   }
   },
   {
    "provider": "openai",
@@ -346,7 +399,13 @@
      "output": 0.75,
      "cacheRead": 0.02
     }
-   ]
+   ],
+   "fast": {
+    "input": 0.2,
+    "output": 1,
+    "cacheRead": 0.02,
+    "cacheWrite": 0.25
+   }
   },
   {
    "provider": "openai",
@@ -369,7 +428,13 @@
      "output": 15,
      "cacheRead": 0.4
     }
-   ]
+   ],
+   "fast": {
+    "input": 4,
+    "output": 20,
+    "cacheRead": 0.4,
+    "cacheWrite": 5
+   }
   },
   {
    "provider": "openai",
@@ -392,7 +457,13 @@
      "output": 75,
      "cacheRead": 2
     }
-   ]
+   ],
+   "fast": {
+    "input": 20,
+    "output": 100,
+    "cacheRead": 2,
+    "cacheWrite": 25
+   }
   },
   {
    "provider": "openai",
@@ -415,7 +486,13 @@
      "output": 45,
      "cacheRead": 1
     }
-   ]
+   ],
+   "fast": {
+    "input": 10,
+    "output": 60,
+    "cacheRead": 1,
+    "cacheWrite": 12.5
+   }
   },
   {
    "provider": "openai",
@@ -438,7 +515,13 @@
      "output": 1.8,
      "cacheRead": 0.04
     }
-   ]
+   ],
+   "fast": {
+    "input": 0.4,
+    "output": 2.4,
+    "cacheRead": 0.04,
+    "cacheWrite": 0.5
+   }
   },
   {
    "provider": "openai",
@@ -461,7 +544,13 @@
      "output": 45,
      "cacheRead": 1
     }
-   ]
+   ],
+   "fast": {
+    "input": 10,
+    "output": 60,
+    "cacheRead": 1,
+    "cacheWrite": 12.5
+   }
   },
   {
    "provider": "openai",
@@ -484,7 +573,13 @@
      "output": 18,
      "cacheRead": 0.4
     }
-   ]
+   ],
+   "fast": {
+    "input": 4,
+    "output": 24,
+    "cacheRead": 0.4,
+    "cacheWrite": 5
+   }
   },
   {
    "provider": "openai",
@@ -507,7 +602,13 @@
      "output": 45,
      "cacheRead": 1
     }
-   ]
+   ],
+   "fast": {
+    "input": 12.5,
+    "output": 75,
+    "cacheRead": 1.25,
+    "cacheWrite": null
+   }
   },
   {
    "provider": "openai",
@@ -530,7 +631,8 @@
      "output": 270,
      "cacheRead": null
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "openai",
@@ -546,7 +648,13 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": {
+    "input": 1.5,
+    "output": 9,
+    "cacheRead": 0.15,
+    "cacheWrite": null
+   }
   },
   {
    "provider": "openai",
@@ -569,7 +677,13 @@
      "output": 22.5,
      "cacheRead": 0.5
     }
-   ]
+   ],
+   "fast": {
+    "input": 5,
+    "output": 30,
+    "cacheRead": 0.5,
+    "cacheWrite": null
+   }
   },
   {
    "provider": "openai",
@@ -592,7 +706,8 @@
      "output": 270,
      "cacheRead": null
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "openai",
@@ -608,7 +723,13 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": {
+    "input": 3.5,
+    "output": 28,
+    "cacheRead": 0.35,
+    "cacheWrite": null
+   }
   },
   {
    "provider": "openai",
@@ -624,7 +745,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -640,7 +762,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -656,7 +779,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -672,7 +796,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -688,7 +813,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -704,7 +830,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -720,7 +847,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "google",
@@ -736,7 +864,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -759,7 +888,8 @@
      "output": 12,
      "cacheRead": 1
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -782,7 +912,8 @@
      "output": 12,
      "cacheRead": 1
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -805,7 +936,8 @@
      "output": 12,
      "cacheRead": 0.6
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -828,7 +960,8 @@
      "output": 5,
      "cacheRead": 0.4
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -851,7 +984,8 @@
      "output": 5,
      "cacheRead": 0.4
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "xai",
@@ -874,7 +1008,8 @@
      "output": 5,
      "cacheRead": 0.4
     }
-   ]
+   ],
+   "fast": null
   },
   {
    "provider": "deepseek",
@@ -890,7 +1025,8 @@
    "cacheWrite": null,
    "reasoning": 0.6,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "deepseek",
@@ -906,7 +1042,8 @@
    "cacheWrite": null,
    "reasoning": 1.98,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "mistral",
@@ -922,7 +1059,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "mistral",
@@ -938,7 +1076,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "mistral",
@@ -954,7 +1093,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "mistral",
@@ -970,7 +1110,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   },
   {
    "provider": "mistral",
@@ -986,7 +1127,8 @@
    "cacheWrite": null,
    "reasoning": null,
    "batch": null,
-   "tiers": []
+   "tiers": [],
+   "fast": null
   }
  ]
 }

@@ -1,0 +1,156 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="MCP config" current="mcp-config" og="mcp-config" description="Describe one MCP server once and get the exact config for Claude Code, Claude Desktop, Cursor, VS Code and Codex, with secrets kept out of the files.">
+  <div class="crumbs"><a href="/">AI</a> / <a href="/#schemas">Schemas &amp; configs</a></div>
+  <header class="head">
+    <h1>MCP config</h1>
+    <p>Describe a server once. Get the config for Claude Code, Claude Desktop, Cursor, VS Code and Codex: the right file, the right key names and a terminal command where the client has one.</p>
+  </header>
+
+  <div class="mc-grid">
+    <form class="mc-in box" id="form" onsubmit="return false">
+      <div class="seg" role="radiogroup" aria-label="Server type">
+        <label><input type="radio" name="kind" value="stdio" checked> Local command</label>
+        <label><input type="radio" name="kind" value="http"> Remote URL</label>
+      </div>
+      <div class="field"><label for="name">Name</label><input id="name" value="weather" autocomplete="off"><p class="err" id="name-err"></p></div>
+      <div class="stdio-only">
+        <div class="field"><label for="command">Command</label><input id="command" value="npx" autocomplete="off"></div>
+        <div class="field"><label for="args">Arguments <span class="hint">one per line</span></label><textarea id="args" rows="3" spellcheck="false">-y
+weather-mcp-server</textarea></div>
+        <div class="field"><label for="env">Environment <span class="hint">KEY=value, one per line</span></label><textarea id="env" rows="3" spellcheck="false">WEATHER_API_KEY=paste-your-key</textarea></div>
+        <label class="check"><input type="checkbox" id="secrets" checked> Keep values out of the files (reference variables instead)</label>
+      </div>
+      <div class="http-only" hidden>
+        <div class="field"><label for="url">URL</label><input id="url" value="https://mcp.example.com/mcp" autocomplete="off" inputmode="url"></div>
+        <div class="row2">
+          <div class="field"><label for="hname">Auth header</label><input id="hname" value="Authorization" autocomplete="off"></div>
+          <div class="field"><label for="henv">Token in variable</label><input id="henv" value="EXAMPLE_MCP_TOKEN" autocomplete="off"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="bearer" checked> Send as "Bearer &lt;token&gt;"</label>
+        <p class="hint">Leave "Token in variable" empty for servers that sign in with OAuth.</p>
+      </div>
+      <details class="import">
+        <summary>Import an existing config</summary>
+        <label class="visually-hidden" for="imp">Paste JSON</label>
+        <textarea id="imp" rows="5" spellcheck="false" placeholder='Paste .mcp.json, mcp.json or claude_desktop_config.json'></textarea>
+        <button class="btn btn-quiet" type="button" id="imp-btn">Load first server</button>
+        <p class="hint" id="imp-msg" role="status"></p>
+      </details>
+      <p class="note">The example server is made up. Paste your own values; nothing leaves this tab.</p>
+    </form>
+
+    <section class="mc-out">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="panel" role="tabpanel"></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { build, nameIssues, parseImport, type Server, type Output } from '../../lib/mcp';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const val = (id: string) => $<HTMLInputElement>(id).value.trim();
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  let active = 'claude-code';
+  let outputs: Output[] = [];
+
+  function read(): Server {
+    const kind = (document.querySelector<HTMLInputElement>('input[name=kind]:checked')?.value ?? 'stdio') as Server['kind'];
+    return {
+      name: val('name'), kind,
+      command: val('command'), args: $<HTMLTextAreaElement>('args').value.split('\n').map((s) => s.trim()).filter(Boolean),
+      env: $<HTMLTextAreaElement>('env').value.split('\n').map((l) => l.trim()).filter((l) => l.includes('=')).map((l) => ({ key: l.slice(0, l.indexOf('=')).trim(), value: l.slice(l.indexOf('=') + 1).trim() })),
+      url: val('url'), authHeader: val('hname') || 'Authorization', authEnv: val('henv'), authScheme: $<HTMLInputElement>('bearer').checked ? 'bearer' : 'raw',
+      secretsFromEnv: $<HTMLInputElement>('secrets').checked,
+    };
+  }
+
+  function render() {
+    const s = read();
+    document.querySelectorAll<HTMLElement>('.stdio-only').forEach((e) => (e.hidden = s.kind !== 'stdio'));
+    document.querySelectorAll<HTMLElement>('.http-only').forEach((e) => (e.hidden = s.kind !== 'http'));
+    $('name-err').textContent = nameIssues(s.name).join(' ');
+    outputs = build({ ...s, name: s.name || 'server' });
+    $('tabs').innerHTML = outputs.map((o) => `<button type="button" role="tab" class="tab" aria-selected="${o.id === active}" data-id="${o.id}">${esc(o.client)}</button>`).join('');
+    const o = outputs.find((x) => x.id === active) ?? outputs[0];
+    $('panel').innerHTML = o.files.map((f, i) => `
+      <div class="file">
+        <div class="file-head"><div><b>${esc(f.label)}</b><span>${esc(f.path)}</span></div><button class="btn btn-quiet copy" type="button" data-i="${i}">Copy</button></div>
+        <pre><code>${esc(f.body)}</code></pre>
+      </div>`).join('') + `<ul class="notes">${o.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` + (o.verified ? '' : '<p class="unverified">Format checked indirectly, see the notes above.</p>');
+  }
+
+  $('tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (b) { active = b.dataset.id!; render(); } });
+  $('panel').addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.copy'); if (!b) return;
+    const o = outputs.find((x) => x.id === active)!; const f = o.files[Number(b.dataset.i)];
+    try { await navigator.clipboard.writeText(f.body); $('status').textContent = `${f.label} copied.`; } catch { $('status').textContent = 'Copy failed. Select and copy by hand.'; }
+    setTimeout(() => ($('status').textContent = ''), 2500);
+  });
+  $('form').addEventListener('input', render);
+  $('imp-btn').addEventListener('click', () => {
+    const r = parseImport($<HTMLTextAreaElement>('imp').value);
+    if (!r) { $('imp-msg').textContent = 'Could not read that. Paste valid JSON with "mcpServers" or "servers".'; return; }
+    if (r.name) $<HTMLInputElement>('name').value = r.name;
+    document.querySelector<HTMLInputElement>(`input[name=kind][value=${r.kind}]`)!.checked = true;
+    if (r.kind === 'stdio') {
+      $<HTMLInputElement>('command').value = r.command ?? '';
+      $<HTMLTextAreaElement>('args').value = (r.args ?? []).join('\n');
+      $<HTMLTextAreaElement>('env').value = (r.env ?? []).map((e) => `${e.key}=${e.value}`).join('\n');
+    } else {
+      $<HTMLInputElement>('url').value = r.url ?? '';
+      $<HTMLInputElement>('hname').value = r.authHeader ?? 'Authorization';
+      $<HTMLInputElement>('henv').value = r.authEnv ?? '';
+      $<HTMLInputElement>('bearer').checked = r.authScheme === 'bearer';
+    }
+    $('imp-msg').textContent = `Loaded "${r.name}".`;
+    render();
+  });
+  render();
+</script>
+
+<!-- global: output panel is rendered by the script. Loads only on this page. -->
+<style is:global>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .head { padding: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+  .head h1 { font-size: clamp(38px, 5vw, 56px); }
+  .head p { color: var(--dim); max-width: 75ch; }
+  .mc-grid { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .mc-in { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg label { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--field); border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 15px; background: var(--ground); }
+  .seg label:has(input:checked) { border-color: var(--edge); background: var(--ink); color: var(--ground); font-weight: 700; }
+  .seg input { margin: 0; accent-color: var(--ink); }
+  .stdio-only, .http-only { display: flex; flex-direction: column; gap: 14px; }
+  .stdio-only[hidden], .http-only[hidden] { display: none; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .hint { font-weight: 400; color: var(--dim); font-size: 13px; }
+  .mc-in input:not([type]), .mc-in input[inputmode], .mc-in textarea { font: 500 15px var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 8px 10px; width: 100%; }
+  .mc-in textarea { resize: vertical; }
+  .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); flex: none; }
+  .err { color: var(--hot); font-size: 13px; min-height: 0; margin: 0; }
+  .import summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+  .import textarea { margin: 8px 0; font-size: 13px; }
+  .note { font-size: 13px; color: var(--dim); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tab { font: 700 15px var(--text); padding: 9px 14px; border: 2px solid var(--field); border-radius: 6px; background: var(--ground); color: var(--ink); cursor: pointer; }
+  .tab[aria-selected='true'] { background: var(--ink); color: var(--ground); border-color: var(--edge); box-shadow: 3px 3px 0 var(--hot); }
+  .file { border: 2px solid var(--edge); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+  .file-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 2px solid var(--line); background: var(--surface); }
+  .file-head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .file-head span { font-size: 13px; color: var(--dim); overflow-wrap: anywhere; }
+  .file-head .btn { min-height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
+  .file pre { margin: 0; padding: 12px; overflow-x: auto; font: 500 13.5px/1.55 var(--mono); }
+  .notes { margin: 4px 0 0; padding-left: 18px; color: var(--dim); font-size: 15px; display: flex; flex-direction: column; gap: 6px; }
+  .unverified { font-size: 13px; color: var(--dim); border-left: 4px solid var(--cat-cost); padding-left: 10px; margin-top: 10px; }
+  .status { min-height: 1.4em; font-size: 14px; color: var(--ok); }
+  @media (max-width: 1000px) { .mc-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

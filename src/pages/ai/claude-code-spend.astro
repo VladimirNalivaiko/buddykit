@@ -1,0 +1,228 @@
+---
+import Base from '../../layouts/Base.astro';
+import prices from '../../data/prices.json';
+
+const anthropic = prices.models.filter((m) => m.provider === 'anthropic');
+const payload = JSON.stringify(anthropic).replace(/</g, '\\u003c');
+---
+<Base title="Claude Code spend" current="claude-code-spend" og="claude-code-spend" description="Open your local Claude Code logs and see what your sessions would cost at API prices: by day, project and model, with cache savings. Files are read in your browser and never uploaded.">
+  <div class="crumbs"><a href="/">AI</a> / <a href="/#logs">Logs &amp; privacy</a></div>
+  <header class="head">
+    <h1>Claude Code spend</h1>
+    <p>Open your local Claude Code logs and see what the work would cost at API prices, by day, project and model. Files are read inside this tab and never uploaded.</p>
+  </header>
+
+  <section class="load box" id="drop">
+    <div class="load-text">
+      <h2>Open your logs</h2>
+      <p>They live in <code>~/.claude/projects</code> on macOS and Linux, and in <code>%USERPROFILE%\.claude\projects</code> on Windows. Pick that folder, or drop it here.</p>
+      <p class="hint">The folder is hidden. In the macOS picker press <kbd>Cmd</kbd> <kbd>Shift</kbd> <kbd>.</kbd> to show it. On Windows paste the path into the address bar of the picker.</p>
+    </div>
+    <div class="load-btns">
+      <label class="btn" for="pick-dir">Choose folder</label>
+      <input id="pick-dir" type="file" webkitdirectory multiple class="visually-hidden">
+      <label class="btn btn-quiet" for="pick-files">Choose .jsonl files</label>
+      <input id="pick-files" type="file" accept=".jsonl" multiple class="visually-hidden">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <p class="example-flag" id="example-flag">Showing made-up example data. Open your own logs to see your numbers.</p>
+
+  <section class="kpis">
+    <div class="kpi main box-plain"><span>At API prices</span><b id="k-total">…</b><small id="k-range"></small></div>
+    <div class="kpi"><span>Requests</span><b id="k-req">…</b><small id="k-sessions"></small></div>
+    <div class="kpi"><span>Tokens</span><b id="k-tok">…</b><small id="k-tok-split"></small></div>
+    <div class="kpi"><span>Saved by cache</span><b id="k-saved">…</b><small>vs paying full input price</small></div>
+  </section>
+
+  <section class="daily">
+    <h2>By day</h2>
+    <div class="bars" id="bars" role="img" aria-label="Spend per day"></div>
+  </section>
+
+  <div class="tables">
+    <section>
+      <h2>By project</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Project</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Cost</th></tr></thead><tbody id="t-proj"></tbody></table></div>
+    </section>
+    <section>
+      <h2>By model</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Model</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Cost</th></tr></thead><tbody id="t-model"></tbody></table></div>
+      <p class="warn" id="unpriced"></p>
+    </section>
+  </div>
+
+  <details class="how">
+    <summary>How it is counted</summary>
+    <ul>
+      <li>Each API response is counted once. Claude Code writes one response as several log lines, so lines are merged by message and request id. Subagent logs in <code>subagents/</code> folders are included.</li>
+      <li>Price = input + output + cache reads + cache writes. Five-minute cache writes cost 1.25× input, one-hour writes 2× input. Long-context and fast-mode prices apply where the log shows them.</li>
+      <li>On a Pro or Max plan you pay a flat fee, so this is what the same work would cost through the API, not your bill.</li>
+      <li>Web searches and other server tools are not included. Prices: models.dev, last change {prices.changedAt}.</li>
+    </ul>
+  </details>
+
+  <script type="application/json" id="models-data" set:html={payload}></script>
+</Base>
+
+<script>
+  import { parseLines, price, group, shortPath, tokens, type Usage, type Priced } from '../../lib/ccspend';
+  import { money } from '../../lib/cost';
+  import type { Model } from '../../lib/cost';
+
+  const models = JSON.parse(document.getElementById('models-data')!.textContent!) as Model[];
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  // Made-up sessions so the page opens in a working state.
+  function example(): Usage[] {
+    let s = 42;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const projects = ['/home/dev/acme/agent-api', '/home/dev/acme/web', '/home/dev/side/notes'];
+    const mix = [['claude-opus-5-5', 0.62], ['claude-sonnet-5-5', 0.28], ['claude-haiku-5-5', 0.1]] as const;
+    const out: Usage[] = [];
+    for (let d = 0; d < 14; d++) {
+      const day = new Date(2026, 10, 22 + d);
+      const ds = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      const weekend = day.getDay() === 0 || day.getDay() === 6;
+      const count = Math.round((weekend ? 25 : 90) * (0.6 + rnd()));
+      for (let i = 0; i < count; i++) {
+        const r = rnd(); const model = r < mix[0][1] ? mix[0][0] : r < mix[0][1] + mix[1][1] ? mix[1][0] : mix[2][0];
+        out.push({ key: `${d}-${i}`, ts: ds, day: ds, model, project: projects[Math.floor(rnd() ** 1.6 * 3)], session: `s${d}-${Math.floor(i / 30)}`, sidechain: rnd() < 0.15, fast: false,
+          input: Math.round(2 + rnd() * 40), output: Math.round(200 + rnd() * 1800), cacheRead: Math.round(30000 + rnd() * 90000), write5m: 0, write1h: Math.round(rnd() < 0.3 ? 4000 + rnd() * 20000 : rnd() * 1500) });
+      }
+    }
+    return out;
+  }
+
+  function render(usages: Usage[], isExample: boolean) {
+    $('example-flag').hidden = !isExample;
+    const rows: Priced[] = usages.map((u) => price(u, models));
+    const total = rows.reduce((a, r) => a + r.usd, 0);
+    const saved = rows.reduce((a, r) => a + r.cacheSaved, 0);
+    const toks = rows.reduce((a, r) => a + r.input + r.output + r.cacheRead + r.write5m + r.write1h, 0);
+    const outT = rows.reduce((a, r) => a + r.output, 0);
+    const days = [...new Set(rows.map((r) => r.day))].filter((d) => d !== 'unknown').sort();
+    $('k-total').textContent = money(total);
+    $('k-range').textContent = days.length ? `${days[0]} to ${days[days.length - 1]}` : '';
+    $('k-req').textContent = rows.length.toLocaleString('en-US');
+    $('k-sessions').textContent = `${new Set(rows.map((r) => r.session)).size} sessions`;
+    $('k-tok').textContent = tokens(toks);
+    $('k-tok-split').textContent = `${tokens(outT)} written by the model`;
+    $('k-saved').textContent = money(saved);
+
+    const byDay = new Map(group(rows, (r) => r.day).map((g) => [g.name, g.usd]));
+    const max = Math.max(...byDay.values(), 1e-9);
+    $('bars').innerHTML = days.map((d) => {
+      const v = byDay.get(d) ?? 0;
+      return `<div class="bar-col" title="${d}: ${money(v)}"><div class="plot"><span class="bar-val">${money(v).replace('.00', '')}</span><span class="bar" style="height:${Math.max(1, (v / max) * 88).toFixed(1)}%"></span></div><span class="bar-day">${d.slice(5)}</span></div>`;
+    }).join('') || '<p class="ph">No dated responses.</p>';
+
+    const tbl = (list: { name: string; requests: number; usd: number }[], label: (s: string) => string) => list.map((g) => `<tr><th scope="row">${esc(label(g.name))}</th><td class="num">${g.requests.toLocaleString('en-US')}</td><td class="num strong">${money(g.usd)}</td></tr>`).join('');
+    $('t-proj').innerHTML = tbl(group(rows, (r) => r.project), shortPath);
+    $('t-model').innerHTML = tbl(group(rows, (r) => r.model), (s) => s);
+    const unpriced = [...new Set(rows.filter((r) => !r.priced).map((r) => r.model))];
+    $('unpriced').textContent = unpriced.length ? `No price for: ${unpriced.join(', ')}. Counted as $0.` : '';
+  }
+
+  async function load(files: File[]) {
+    const jsonl = files.filter((f) => f.name.endsWith('.jsonl'));
+    const status = $('status');
+    if (!jsonl.length) { status.textContent = 'No .jsonl files there. Pick the projects folder inside .claude.'; return; }
+    const map = new Map<string, Usage>();
+    let lines = 0;
+    for (let i = 0; i < jsonl.length; i++) {
+      status.textContent = `Reading ${i + 1} of ${jsonl.length} files…`;
+      lines += parseLines(await jsonl[i].text(), map);
+    }
+    status.textContent = `${jsonl.length} files, ${lines.toLocaleString('en-US')} log lines, ${map.size.toLocaleString('en-US')} unique responses.`;
+    if (!map.size) { status.textContent += ' No Claude responses found in them.'; return; }
+    render([...map.values()], false);
+  }
+
+  const pick = (e: Event) => { const t = e.target as HTMLInputElement; if (t.files) void load([...t.files]); };
+  $('pick-dir').addEventListener('change', pick);
+  $('pick-files').addEventListener('change', pick);
+
+  // Drag and drop, including whole folders.
+  async function walk(entry: any, out: File[]): Promise<void> {
+    if (entry.isFile) { out.push(await new Promise<File>((res, rej) => entry.file(res, rej))); return; }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch: any[] = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const e of batch) await walk(e, out);
+      }
+    }
+  }
+  const drop = $('drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', async (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    const files: File[] = [];
+    const items = [...(e.dataTransfer?.items ?? [])];
+    for (const it of items) { const en = (it as any).webkitGetAsEntry?.(); if (en) await walk(en, files); else { const f = it.getAsFile(); if (f) files.push(f); } }
+    void load(files);
+  });
+
+  render(example(), true);
+</script>
+
+<!-- global: rows and bars are rendered by the script. Loads only on this page. -->
+<style is:global>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .head { padding: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+  .head h1 { font-size: clamp(38px, 5vw, 56px); }
+  .head p { color: var(--dim); max-width: 75ch; }
+  code, kbd { font-family: var(--mono); font-size: .92em; }
+  kbd { border: 1px solid var(--field); border-radius: 4px; padding: 0 5px; }
+  .load { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; }
+  .load.over { outline: 3px dashed var(--hot); outline-offset: 4px; }
+  .load h2 { font-size: 26px; margin-bottom: 8px; }
+  .load p { max-width: 70ch; }
+  .load .hint { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  .load-btns { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 220px; }
+  .load-btns .status { font-size: 14px; color: var(--ok); max-width: 260px; }
+  .example-flag { margin: 18px 0 0; font-size: 14px; color: var(--dim); border-left: 4px solid var(--cat-cost); padding-left: 10px; }
+  .kpis { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 18px; border: 2px solid var(--edge); border-radius: var(--radius); }
+  .kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; border-right: 2px solid var(--line); }
+  .kpi:last-child { border-right: 0; }
+  .kpi.main { border: 0; border-right: 2px solid var(--line); border-radius: 0; }
+  .kpi span { font-size: 14px; color: var(--dim); }
+  .kpi b { font: 900 34px/1.05 var(--display); white-space: nowrap; }
+  .kpi.main b { font-size: clamp(44px, 6vw, 72px); color: var(--hot); letter-spacing: -0.03em; }
+  .kpi small { font-size: 13px; color: var(--dim); }
+  .daily { margin-top: 32px; }
+  .daily h2, .tables h2 { font-size: 24px; margin-bottom: 12px; }
+  .bars { display: flex; gap: 6px; height: 260px; overflow-x: auto; overflow-y: hidden; }
+  .bar-col { flex: 1 0 40px; display: flex; flex-direction: column; align-items: stretch; }
+  .plot { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; border-bottom: 2px solid var(--edge); min-height: 0; }
+  .bar { width: 100%; background: var(--ink); border-radius: 4px 4px 0 0; min-height: 2px; flex: none; }
+  .bar-val { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .bar-day { text-align: center; padding-top: 6px; font: 500 12px var(--mono); color: var(--dim); }
+  .tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 44px; }
+  .table-wrap { overflow-x: auto; border: 2px solid var(--edge); border-radius: var(--radius); }
+  .tables table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .tables thead th { text-align: left; font-size: 13px; color: var(--dim); padding: 10px 12px; border-bottom: 2px solid var(--edge); }
+  .tables tbody th, .tables tbody td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .tables tbody tr:last-child th, .tables tbody tr:last-child td { border-bottom: 0; }
+  .tables tbody th { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+  .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .strong { font-weight: 700; }
+  .warn { font-size: 14px; color: var(--dim); margin-top: 8px; }
+  .ph { color: var(--dim); }
+  .how { margin-top: 28px; }
+  .how summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+  .how ul { margin: 0; padding-left: 20px; color: var(--dim); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+  @media (max-width: 900px) {
+    .load { grid-template-columns: minmax(0, 1fr); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi.main { grid-column: 1 / -1; border-right: 0; border-bottom: 2px solid var(--line); }
+    .kpi:nth-child(3) { border-right: 0; }
+    .tables { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

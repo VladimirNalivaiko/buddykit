@@ -4,6 +4,7 @@ export interface Model {
   provider: string; providerName: string; id: string; name: string; family: string; released: string;
   context: number | null; input: number; output: number; cacheRead: number | null; cacheWrite: number | null;
   reasoning: number | null; batch: number | null; tiers: Tier[];
+  fast?: { input: number; output: number; cacheRead: number | null; cacheWrite: number | null } | null;
 }
 export interface Task { input: number; output: number; reasoning: number; cached: number; perDay: number; batch: boolean }
 export interface Cost { perRequest: number; perDay: number; perMonth: number; notes: string[]; tooLong: boolean }

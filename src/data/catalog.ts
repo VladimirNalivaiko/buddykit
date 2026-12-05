@@ -16,23 +16,23 @@ export const sections: Section[] = [
         blurb: 'What a task really costs, and how much caching saves.',
         tools: [
           { slug: 'cost-per-task', name: 'Cost per task', glyph: '$', status: 'live', tag: 'Live prices', desc: 'Input, output, reasoning and cached tokens in. Price per request, day and month across models out.' },
-          { slug: 'cache-planner', name: 'Cache planner', glyph: '%', status: 'soon', tag: '3 providers', desc: 'Paste a system prompt and tool list. See what gets cached and where the breakpoints go.' },
+          { slug: 'cache-planner', name: 'Cache planner', glyph: '%', status: 'live', tag: '4 providers', desc: 'Paste a system prompt and tool list. See what gets cached and where the breakpoints go.' },
         ],
       },
       {
         id: 'schemas', name: 'Schemas & configs', fill: 'schemas',
         blurb: 'Stop guessing why the provider returns 400.',
         tools: [
-          { slug: 'strict-schema', name: 'Strict schema check', glyph: '{}', status: 'soon', tag: 'Auto-fix', desc: 'Will your JSON Schema pass strict mode? Errors per provider, and a fix where one exists.' },
-          { slug: 'mcp-config', name: 'MCP config', glyph: '<>', status: 'soon', tag: '5 clients', desc: 'One server form, configs for Claude Code, Claude Desktop, Cursor, VS Code and Codex.' },
+          { slug: 'strict-schema', name: 'Strict schema check', glyph: '{}', status: 'live', tag: 'Auto-fix', desc: 'Will your JSON Schema pass strict mode? Errors per provider, and a fix where one exists.' },
+          { slug: 'mcp-config', name: 'MCP config', glyph: '<>', status: 'live', tag: '5 clients', desc: 'One server form, configs for Claude Code, Claude Desktop, Cursor, VS Code and Codex.' },
         ],
       },
       {
         id: 'logs', name: 'Logs & privacy', fill: 'logs',
         blurb: 'Your files stay on your machine. Check the Network panel.',
         tools: [
-          { slug: 'secret-scrubber', name: 'Secret scrubber', glyph: '**', status: 'soon', tag: 'Offline', desc: 'Paste a log or prompt. Keys, tokens, emails and IPs become labels you can share.' },
-          { slug: 'claude-code-spend', name: 'Claude Code spend', glyph: 'Σ', status: 'soon', tag: 'Local files', desc: 'Drop your local JSONL logs. Spend by day, project and model.' },
+          { slug: 'secret-scrubber', name: 'Secret scrubber', glyph: '**', status: 'live', tag: 'Works offline', desc: 'Paste a log or prompt. Keys, tokens, emails and IPs become labels you can share.' },
+          { slug: 'claude-code-spend', name: 'Claude Code spend', glyph: 'Σ', status: 'live', tag: 'Local files', desc: 'Drop your local JSONL logs. Spend by day, project and model.' },
         ],
       },
     ],

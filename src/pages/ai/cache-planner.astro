@@ -1,0 +1,226 @@
+---
+import Base from '../../layouts/Base.astro';
+import prices from '../../data/prices.json';
+import { SOURCES } from '../../lib/cache';
+
+const models = prices.models.filter((m) => ['anthropic', 'openai', 'google', 'deepseek'].includes(m.provider));
+const payload = JSON.stringify(models).replace(/</g, '\\u003c');
+const providers = [
+  { id: 'anthropic', name: 'Anthropic', family: 'claude-sonnet' },
+  { id: 'openai', name: 'OpenAI', family: 'gpt-sol' },
+  { id: 'google', name: 'Google', family: 'gemini-flash' },
+  { id: 'deepseek', name: 'DeepSeek', family: 'deepseek-pro' },
+];
+---
+<Base title="Cache planner" current="cache-planner" og="cache-planner" description="Paste your system prompt and tools. See what each provider caches, where the breakpoints go, which lines break the cache, and what it saves per month.">
+  <div class="crumbs"><a href="/">AI</a> / <a href="/#cost">Cost &amp; tokens</a></div>
+  <header class="head">
+    <h1>Cache planner</h1>
+    <p>Paste the part of your prompt that repeats: tools and system prompt. See whether each provider will cache it, where the breakpoints go, which lines break the cache, and what it saves.</p>
+  </header>
+
+  <div class="cp-grid">
+    <form class="cp-in box" id="form" onsubmit="return false">
+      <div class="seg" role="radiogroup" aria-label="Pattern">
+        <label><input type="radio" name="mode" value="shared" checked> Same prompt, new question</label>
+        <label><input type="radio" name="mode" value="agent"> Agent loop, growing history</label>
+      </div>
+      <div class="field">
+        <label for="sys">System prompt <span class="est" id="sys-tok"></span></label>
+        <textarea id="sys" spellcheck="false"></textarea>
+      </div>
+      <div class="field">
+        <label for="tools">Tool definitions, JSON <span class="est" id="tools-tok"></span></label>
+        <textarea id="tools" spellcheck="false" class="short"></textarea>
+      </div>
+      <div class="nums">
+        <div class="field" id="hist-field"><label for="hist">History tokens per request</label><input id="hist" type="number" min="0" step="500" value="12000" inputmode="numeric"></div>
+        <div class="field"><label for="fresh">New tokens per request</label><input id="fresh" type="number" min="0" step="50" value="300" inputmode="numeric"></div>
+        <div class="field"><label for="out">Output tokens</label><input id="out" type="number" min="0" step="50" value="500" inputmode="numeric"></div>
+        <div class="field"><label for="rph">Requests per hour</label><input id="rph" type="number" min="0" step="1" value="60" inputmode="numeric"></div>
+      </div>
+      <p class="note">Token counts are estimates (about 4 characters per token for prose, 3 for JSON). Exact counts need each provider's tokenizer.</p>
+    </form>
+
+    <section class="cp-out">
+      <div class="best box-plain">
+        <div class="best-label" id="best-label">Best saving per month</div>
+        <div class="best-num" id="best-num">…</div>
+        <div class="best-meta" id="best-meta"></div>
+      </div>
+      <div class="lint" id="lint"></div>
+    </section>
+  </div>
+
+  <div class="cards" id="cards">
+    {providers.map((p) => (
+      <section class="pcard box-plain" data-provider={p.id} data-family={p.family}>
+        <div class="pc-head">
+          <h2>{p.name}</h2>
+          <label class="visually-hidden" for={`m-${p.id}`}>{p.name} model</label>
+          <select id={`m-${p.id}`}></select>
+        </div>
+        <div class="pc-status"></div>
+        <div class="pc-nums"></div>
+        <ul class="pc-advice"></ul>
+        <a class="pc-src" href={(SOURCES as any)[p.id]} rel="noopener" target="_blank">Rules: {p.id === 'openai' ? 'Azure OpenAI docs (mirror of OpenAI)' : 'official docs'}</a>
+      </section>
+    ))}
+  </div>
+
+  <details class="how">
+    <summary>How it is computed</summary>
+    <ul>
+      <li>Without cache: every input token at the input price. With cache: the repeated part at the cache-read price, plus cache writes where the provider charges for them, plus new input and output at normal prices.</li>
+      <li>Anthropic: 5-minute writes cost 1.25× input, 1-hour writes 2×. If requests come further apart than the cache lives, every request pays the write again.</li>
+      <li>OpenAI rules come from Azure's copy of the OpenAI guide (checked 2026-12-05); the OpenAI site was not reachable for checking. Prices for all providers: models.dev, last change {prices.changedAt}.</li>
+      <li>Hits are assumed when requests arrive within the cache lifetime. Google and DeepSeek describe their caches as best effort, so real savings can be lower.</li>
+    </ul>
+  </details>
+
+  <script type="application/json" id="cp-data" set:html={payload}></script>
+</Base>
+
+<script>
+  import { plan, lint, estimate, type Mode } from '../../lib/cache';
+  import { money, type Model } from '../../lib/cost';
+
+  const models = JSON.parse(document.getElementById('cp-data')!.textContent!) as Model[];
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const num = (id: string) => { const v = Number($<HTMLInputElement>(id).value); return Number.isFinite(v) && v > 0 ? v : 0; };
+
+  const SYS = [
+    'You are the support agent for Acme Cloud. Today is 2026-12-05.',
+    'Answer questions about billing, deployments and API limits using the tools.',
+    'Rules:',
+    '- Never promise refunds; open a ticket with create_ticket instead.',
+    '- Quote plan limits exactly as get_plan returns them.',
+    '- If the user is angry, apologise once and move to the fix.',
+    'Style: short paragraphs, no marketing language, code in fenced blocks.',
+    'Escalate to a human when the account is enterprise or the user asks twice.',
+    '',
+    '## Plans',
+    ...[['Hobby', '1 project, 100k requests/month, community support, 1 region'], ['Team', '10 projects, 5M requests/month, email support within 1 business day, 3 regions'], ['Business', 'unlimited projects, 50M requests/month, 4-hour support, all regions, SSO'], ['Enterprise', 'custom limits, named engineer, 99.99% SLA, private networking']].map(([n, d]) => `- ${n}: ${d}.`),
+    '',
+    '## Error codes',
+    ...[['400', 'malformed request; show the field the API named'], ['401', 'missing or expired key; send them to Settings > API keys'], ['403', 'key lacks the scope; list the scope from the error'], ['404', 'wrong project or region in the URL'], ['409', 'deployment already running; wait or cancel it'], ['413', 'payload over 10 MB; suggest uploads via signed URL'], ['422', 'config invalid; quote the line from the validator'], ['429', 'rate limit; suggest exponential backoff and a quota raise'], ['500', 'our fault; open a ticket with the request ID'], ['502', 'upstream timeout; retry once, then ticket'], ['503', 'maintenance; link the status page'], ['504', 'build took over 15 minutes; suggest caching dependencies']].map(([c, d]) => `- ${c}: ${d}.`),
+    '',
+    '## Regions',
+    'us-east (Virginia), us-west (Oregon), eu-central (Frankfurt), eu-west (Dublin), ap-south (Mumbai), ap-northeast (Tokyo). Data stays in the chosen region; moving a project means a new deployment.',
+    '',
+    '## Common questions',
+    ...['Refunds are handled by billing staff only; never confirm one.', 'Quota raises up to 2x are automatic on Team and above; larger ones need a ticket.', 'Rollbacks: the previous five deployments can be restored from the Deployments tab in one click.', 'Custom domains need a CNAME to edge.acme.example and take up to 30 minutes to verify.', 'Environment variables are encrypted at rest and only shown once after creation.', 'Logs are kept 7 days on Hobby, 30 on Team, 90 on Business and custom on Enterprise.', 'Webhooks retry 5 times with backoff over 2 hours before they are marked failed.', 'Usage resets on the first day of the billing month at 00:00 UTC.'].map((q) => `- ${q}`),
+  ].join('\n');
+  const TOOLS = JSON.stringify([
+    { name: 'get_plan', description: 'Return the plan, limits and renewal date for an account.', input_schema: { type: 'object', properties: { account_id: { type: 'string' } }, required: ['account_id'] } },
+    { name: 'list_deployments', description: 'List recent deployments with status, region and duration.', input_schema: { type: 'object', properties: { account_id: { type: 'string' }, limit: { type: 'integer' } }, required: ['account_id'] } },
+    { name: 'create_ticket', description: 'Open a support ticket for a human agent.', input_schema: { type: 'object', properties: { account_id: { type: 'string' }, summary: { type: 'string' }, priority: { type: 'string', enum: ['low', 'normal', 'high'] } }, required: ['account_id', 'summary'] } },
+  ], null, 2);
+
+  const cards = [...document.querySelectorAll<HTMLElement>('.pcard')];
+  for (const c of cards) {
+    const sel = c.querySelector('select')!;
+    const list = models.filter((m) => m.provider === c.dataset.provider && m.cacheRead != null);
+    sel.innerHTML = list.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    const def = [...list].sort((a, b) => b.released.localeCompare(a.released)).find((m) => m.family === c.dataset.family) ?? list[0];
+    if (def) sel.value = def.id;
+  }
+
+  function render() {
+    const mode = (document.querySelector<HTMLInputElement>('input[name=mode]:checked')?.value ?? 'shared') as Mode;
+    $('hist-field').hidden = mode !== 'agent';
+    const sysT = estimate($<HTMLTextAreaElement>('sys').value);
+    const toolT = estimate($<HTMLTextAreaElement>('tools').value, true);
+    $('sys-tok').textContent = `≈ ${sysT.toLocaleString('en-US')} tokens`;
+    $('tools-tok').textContent = `≈ ${toolT.toLocaleString('en-US')} tokens`;
+    const p = { mode, prefix: sysT + toolT, history: num('hist'), fresh: num('fresh'), output: num('out'), perHour: num('rph') };
+    const month = p.perHour * 24 * 30;
+    let best: { name: string; saved: number; pct: number } | null = null;
+    for (const c of cards) {
+      const m = models.find((x) => x.id === c.querySelector('select')!.value);
+      if (!m) continue;
+      const v = plan(m, p);
+      const saved = (v.noCache - v.withCache) * month;
+      const pct = v.noCache ? (1 - v.withCache / v.noCache) * 100 : 0;
+      if (!best || saved > best.saved) best = { name: m.name, saved, pct };
+      const label = { cached: 'Will cache', short: 'Too short to cache', cold: 'Cache expires between requests', nodata: 'No cache price' }[v.status];
+      c.querySelector('.pc-status')!.innerHTML = `<span class="st st-${v.status}">${label}</span>${v.minTokens ? `<span class="min">min ${v.minTokens.toLocaleString('en-US')} tokens</span>` : ''}${v.ttlNote ? `<span class="min">${esc(v.ttlNote)}</span>` : ''}`;
+      c.querySelector('.pc-nums')!.innerHTML = `
+        <div><span>No cache</span><b>${money(v.noCache * month)}</b><small>${money(v.noCache)} / request</small></div>
+        <div><span>With cache</span><b>${money(v.withCache * month)}</b><small>${money(v.withCache)} / request</small></div>
+        <div><span>Saved</span><b>${pct.toFixed(0)}%</b><small>${money(saved)} / month</small></div>`;
+      c.querySelector('.pc-advice')!.innerHTML = v.advice.map((a) => `<li>${esc(a)}</li>`).join('');
+    }
+    if (best) {
+      $('best-num').textContent = money(best.saved);
+      $('best-meta').textContent = `${best.name}: ${best.pct.toFixed(0)}% less per request at ${p.perHour.toLocaleString('en-US')} requests an hour.`;
+    }
+    const found = lint($<HTMLTextAreaElement>('sys').value);
+    $('lint').innerHTML = found.length
+      ? `<h3>Lines that break the cache</h3><p>These change between requests. Everything after the first one is re-read at full price. Move them to the end, or into the user message.</p><ul>${found.map((f) => `<li><b>Line ${f.line}</b>: ${esc(f.what)}<code>${esc(f.text)}</code></li>`).join('')}</ul>`
+      : '<h3>No cache breakers found</h3><p>No dates, times, IDs or template variables in the system prompt.</p>';
+  }
+
+  $<HTMLTextAreaElement>('sys').value = SYS;
+  $<HTMLTextAreaElement>('tools').value = TOOLS;
+  $('form').addEventListener('input', render);
+  document.querySelectorAll('.pcard select').forEach((s) => s.addEventListener('change', render));
+  render();
+</script>
+
+<!-- global: cards are filled by the script. Loads only on this page. -->
+<style is:global>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .head { padding: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+  .head h1 { font-size: clamp(38px, 5vw, 56px); }
+  .head p { color: var(--dim); max-width: 75ch; }
+  .cp-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .cp-in { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg label { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--field); border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 15px; background: var(--ground); }
+  .seg label:has(input:checked) { border-color: var(--edge); background: var(--ink); color: var(--ground); font-weight: 700; }
+  .seg input { accent-color: var(--ink); margin: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .est { font: 500 13px var(--mono); color: var(--dim); }
+  .cp-in textarea { width: 100%; min-height: 200px; resize: vertical; font: 500 13px/1.5 var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 10px; }
+  .cp-in textarea.short { min-height: 140px; }
+  .cp-in input[type='number'] { font: 500 16px var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 8px 10px; width: 100%; }
+  .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .note { font-size: 13px; color: var(--dim); }
+  .cp-out { display: flex; flex-direction: column; gap: 18px; }
+  .best { padding: 20px 22px; border-width: 3px; }
+  .best-label { color: var(--dim); font-size: 15px; }
+  .best-num { font: 900 clamp(48px, 6vw, 84px)/1 var(--display); color: var(--hot); letter-spacing: -0.03em; margin: 6px 0 8px; white-space: nowrap; }
+  .best-meta { font-size: 15px; }
+  .lint { border: 2px dashed var(--line); border-radius: var(--radius); padding: 16px; }
+  .lint h3 { font-size: 20px; margin-bottom: 6px; }
+  .lint p { color: var(--dim); font-size: 15px; }
+  .lint ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+  .lint code { display: block; font: 500 13px var(--mono); color: var(--dim); overflow-wrap: anywhere; margin-top: 2px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 26px; }
+  .pcard { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .pc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pc-head h2 { font-size: 24px; }
+  .pc-head select { font: 500 15px var(--text); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 7px 10px; max-width: 100%; }
+  .pc-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .st { font: 700 13px var(--mono); border-radius: 4px; padding: 3px 8px; }
+  .st-cached { background: var(--ok); color: var(--on-ok); }
+  .st-short, .st-cold, .st-nodata { border: 2px dashed var(--dim); color: var(--dim); padding: 1px 7px; }
+  .min { font-size: 13px; color: var(--dim); }
+  .pc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--line); border-radius: 6px; }
+  .pc-nums div { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 2px solid var(--line); }
+  .pc-nums div:last-child { border-right: 0; }
+  .pc-nums span { font-size: 13px; color: var(--dim); }
+  .pc-nums b { font: 900 22px/1.1 var(--display); white-space: nowrap; }
+  .pc-nums small { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .pc-advice { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+  .pc-src { font-size: 13px; color: var(--dim); margin-top: auto; }
+  .how { margin-top: 28px; }
+  .how summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+  .how ul { margin: 0; padding-left: 20px; color: var(--dim); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+  @media (max-width: 1100px) { .cp-grid, .cards { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .pc-nums { grid-template-columns: minmax(0, 1fr); } .pc-nums div { border-right: 0; border-bottom: 2px solid var(--line); } .pc-nums div:last-child { border-bottom: 0; } }
+</style>

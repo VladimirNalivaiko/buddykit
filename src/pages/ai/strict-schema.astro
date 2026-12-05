@@ -1,0 +1,163 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Strict schema check" current="strict-schema" og="strict-schema" description="Paste a JSON Schema and see whether OpenAI, Anthropic and Gemini accept it in strict structured-output mode, which rule fails where, and a fixed version you can copy.">
+  <div class="crumbs"><a href="/">AI</a> / <a href="/#schemas">Schemas &amp; configs</a></div>
+  <header class="head">
+    <h1>Strict schema check</h1>
+    <p>Paste the JSON Schema for a structured output or a strict tool. See what OpenAI, Anthropic and Gemini will reject or quietly ignore, where, and get a fixed version.</p>
+  </header>
+
+  <div class="sc-grid">
+    <section class="sc-in">
+      <div class="pane-head"><label for="schema">JSON Schema</label><button class="chip act" type="button" id="example">Example</button></div>
+      <textarea id="schema" spellcheck="false"></textarea>
+      <p class="parse" id="parse" role="status"></p>
+    </section>
+    <section class="sc-sum">
+      <div class="verdicts" id="verdicts"></div>
+      <p class="note">OpenAI rules were checked through Azure's copy of the guide and excerpts of OpenAI's page; the OpenAI site was not reachable on 2026-12-05. Anthropic and Gemini: official docs, same date.</p>
+    </section>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" class="tab" data-p="openai" aria-selected="true">OpenAI</button>
+    <button type="button" role="tab" class="tab" data-p="anthropic" aria-selected="false">Anthropic</button>
+    <button type="button" role="tab" class="tab" data-p="gemini" aria-selected="false">Gemini</button>
+  </div>
+  <div class="sc-detail">
+    <div class="issues" id="issues"></div>
+    <div class="fixed" id="fixed-wrap">
+      <div class="pane-head"><b>Fixed schema</b><button class="btn btn-quiet" type="button" id="copy">Copy</button></div>
+      <pre id="fixed"></pre>
+      <p class="note" id="fixed-note"></p>
+    </div>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <details class="how">
+    <summary>What the fixes do</summary>
+    <ul>
+      <li>Adds <code>"additionalProperties": false</code> to every object that does not set it.</li>
+      <li>OpenAI: puts every property in <code>required</code> and makes the ones that were optional nullable, so the model can return null instead of leaving them out. Wraps a non-object root in <code>{'{"value": …}'}</code>.</li>
+      <li>Removes keywords strict mode does not accept (lengths, numeric limits, some formats) and writes them into the description, which is what the official SDKs do. Validate those rules in your code.</li>
+      <li>Renames <code>oneOf</code> to <code>anyOf</code>. Things with no safe automatic fix (maps, recursion for Anthropic, <code>not</code>, <code>allOf</code>) are listed but left for you.</li>
+    </ul>
+  </details>
+</Base>
+
+<script>
+  import { check, type Provider, type Report } from '../../lib/schema';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const NAMES: Record<Provider, string> = { openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Gemini' };
+  let active: Provider = 'openai';
+  let report: Report | null = null;
+
+  const EXAMPLE = JSON.stringify({
+    type: 'object',
+    properties: {
+      title: { type: 'string', maxLength: 120 },
+      priority: { type: 'string', enum: ['low', 'normal', 'high'] },
+      due: { type: 'string', format: 'date' },
+      tags: { type: 'array', items: { type: 'string' }, maxItems: 5 },
+      estimate_hours: { type: 'number', minimum: 0 },
+      assignee: { oneOf: [{ type: 'string', format: 'email' }, { type: 'null' }] },
+      links: { type: 'object', additionalProperties: { type: 'string', format: 'uri' } },
+    },
+    required: ['title', 'priority'],
+  }, null, 2);
+
+  function render() {
+    const text = $<HTMLTextAreaElement>('schema').value;
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); $('parse').textContent = ''; }
+    catch (e) { $('parse').textContent = `Not valid JSON: ${(e as Error).message}`; return; }
+    report = check(parsed);
+    $('verdicts').innerHTML = (['openai', 'anthropic', 'gemini'] as Provider[]).map((p) => {
+      const list = report!.issues.filter((i) => i.provider === p);
+      const errs = list.filter((i) => i.severity === 'error').length;
+      const warns = list.length - errs;
+      const ok = errs === 0;
+      return `<button type="button" class="verdict ${ok ? 'ok' : 'bad'}" data-p="${p}"><span class="v-name">${NAMES[p]}</span><b>${ok ? 'Accepted' : 'Rejected'}</b><span class="v-count">${errs} error${errs === 1 ? '' : 's'} · ${warns} warning${warns === 1 ? '' : 's'}</span></button>`;
+    }).join('');
+    detail();
+  }
+
+  function detail() {
+    if (!report) return;
+    document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.p === active)));
+    const list = report.issues.filter((i) => i.provider === active);
+    $('issues').innerHTML = list.length
+      ? `<ul>${list.map((i) => `<li class="issue ${i.severity}"><span class="sev">${i.severity === 'error' ? 'Error' : 'Ignored'}</span><code class="path">${esc(i.path)}</code><div><b>${esc(i.message)}</b>${i.fix ? `<span class="fix">Fix: ${esc(i.fix)}</span>` : '<span class="fix">No automatic fix.</span>'}</div></li>`).join('')}</ul>`
+      : `<p class="clean">Nothing to fix for ${NAMES[active]}.</p>`;
+    const hasFix = active !== 'gemini';
+    $('fixed-wrap').hidden = !hasFix;
+    if (hasFix) {
+      const fixed = report.fixed[active as 'openai' | 'anthropic'];
+      $('fixed').textContent = JSON.stringify(fixed, null, 2);
+      const left = check(fixed).issues.filter((i) => i.provider === active && i.severity === 'error').length;
+      $('fixed-note').textContent = left ? `${left} error${left === 1 ? '' : 's'} left that ${left === 1 ? 'needs' : 'need'} a manual change (see the list).` : `Passes all ${NAMES[active]} checks here.`;
+    }
+  }
+
+  $('schema').addEventListener('input', render);
+  $('example').addEventListener('click', () => { $<HTMLTextAreaElement>('schema').value = EXAMPLE; render(); });
+  $('tabs').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (t) { active = t.dataset.p as Provider; detail(); } });
+  $('verdicts').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.verdict'); if (t) { active = t.dataset.p as Provider; detail(); $('tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('fixed').textContent ?? ''); $('status').textContent = 'Fixed schema copied.'; } catch { $('status').textContent = 'Copy failed. Select and copy by hand.'; }
+    setTimeout(() => ($('status').textContent = ''), 2500);
+  });
+  $<HTMLTextAreaElement>('schema').value = EXAMPLE;
+  render();
+</script>
+
+<!-- global: verdicts and issues are rendered by the script. Loads only on this page. -->
+<style is:global>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .head { padding: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+  .head h1 { font-size: clamp(38px, 5vw, 56px); }
+  .head p { color: var(--dim); max-width: 75ch; }
+  code { font-family: var(--mono); font-size: .92em; }
+  .sc-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .pane-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; }
+  .pane-head label { font-weight: 700; }
+  .act { background: var(--ground); color: var(--ink); cursor: pointer; min-height: 36px; border-color: var(--field); }
+  #schema { width: 100%; min-height: 360px; resize: vertical; font: 500 13.5px/1.5 var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: var(--radius); padding: 12px; }
+  #schema:focus { border-color: var(--edge); outline: none; }
+  .parse { color: var(--hot); font-size: 14px; min-height: 1.2em; }
+  .sc-sum { display: flex; flex-direction: column; gap: 14px; padding-top: 44px; }
+  .verdicts { display: flex; flex-direction: column; gap: 12px; }
+  .verdict { display: grid; grid-template-columns: 110px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; align-items: baseline; text-align: left; padding: 14px 16px; border: 2px solid var(--edge); border-radius: var(--radius); background: var(--ground); color: var(--ink); cursor: pointer; box-shadow: 4px 4px 0 var(--edge); font: inherit; }
+  .verdict:hover { transform: translate(-1px, -1px); }
+  .v-name { font-weight: 700; grid-row: 1 / 3; align-self: center; }
+  .verdict b { font: 900 30px/1 var(--display); }
+  .verdict.bad b { color: var(--hot); }
+  .verdict.ok b { color: var(--ok); }
+  .v-count { font: 500 13px var(--mono); color: var(--dim); }
+  .note { font-size: 13px; color: var(--dim); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 28px 0 14px; scroll-margin-top: 12px; }
+  .tab { font: 700 15px var(--text); padding: 9px 14px; border: 2px solid var(--field); border-radius: 6px; background: var(--ground); color: var(--ink); cursor: pointer; }
+  .tab[aria-selected='true'] { background: var(--ink); color: var(--ground); border-color: var(--edge); }
+  .sc-detail { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .issues ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .issue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; border: 2px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  .issue .sev { font: 700 12px var(--mono); border-radius: 4px; padding: 2px 6px; align-self: start; }
+  .issue.error .sev { background: var(--hot); color: var(--on-hot); }
+  .issue.warning .sev { border: 2px dashed var(--dim); color: var(--dim); padding: 0 5px; }
+  .issue .path { color: var(--dim); overflow-wrap: anywhere; align-self: center; }
+  .issue div { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+  .issue b { font-weight: 600; }
+  .fix { color: var(--dim); font-size: 14px; }
+  .clean { font-weight: 700; color: var(--ok); }
+  .fixed pre { margin: 0; max-height: 520px; overflow: auto; font: 500 13px/1.5 var(--mono); background: var(--surface); border: 2px solid var(--edge); border-radius: var(--radius); padding: 12px; }
+  .fixed .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
+  .status { min-height: 1.4em; font-size: 14px; color: var(--ok); }
+  .how { margin-top: 24px; }
+  .how summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+  .how ul { margin: 0; padding-left: 20px; color: var(--dim); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+  @media (max-width: 1000px) { .sc-grid, .sc-detail { grid-template-columns: minmax(0, 1fr); } .sc-sum { padding-top: 0; } }
+</style>

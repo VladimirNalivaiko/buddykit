@@ -31,6 +31,21 @@ cards = {
   <div><div class=cat>Cost &amp; tokens</div><h1 style="font-size:86px">What does<br>one request <span class=hot>cost?</span></h1></div>
   <div class=bot><div class=chips><span class=chip>Claude</span><span class=chip>GPT</span><span class=chip>Gemini</span><span class=chip>Grok</span><span class=chip>DeepSeek</span><span class=chip>Mistral</span></div><div>by <b>@dyorbuddy</b></div></div></div>""",
 }
+
+def tool_card(top, cat, fill, line, hot, chips, size=86):
+    chip_html = ''.join(f'<span class=chip>{c}</span>' for c in chips)
+    return f"""<div class=f><div class=top><div class=logo>BUDDYKIT<span>/</span></div><div>{top}</div></div>
+  <div><div class=cat style="background:{fill}">{cat}</div><h1 style="font-size:{size}px">{line} <span class=hot>{hot}</span></h1></div>
+  <div class=bot><div class=chips>{chip_html}</div><div>by <b>@dyorbuddy</b></div></div></div>"""
+
+CYAN, LILAC, YELLOW = '#C9F3F5', '#E4D7FF', '#FFE68A'
+cards.update({
+ 'secret-scrubber': tool_card('works offline', 'Logs &amp; privacy', CYAN, 'Share the log,<br>not the', 'keys.', ['API keys', 'tokens', 'emails', 'IPs', 'restore'], 92),
+ 'claude-code-spend': tool_card('your files stay local', 'Logs &amp; privacy', CYAN, 'What did Claude<br>Code really', 'cost?', ['by day', 'by project', 'by model', 'cache saved'], 86),
+ 'cache-planner': tool_card('Anthropic · OpenAI · Gemini · DeepSeek', 'Cost &amp; tokens', YELLOW, 'Stop paying twice<br>for the same', 'prompt.', ['breakpoints', 'TTL', 'cache breakers', '$/month'], 80),
+ 'mcp-config': tool_card('one form, five clients', 'Schemas &amp; configs', LILAC, 'One MCP server.<br>Five', 'configs.', ['Claude Code', 'Claude Desktop', 'Cursor', 'VS Code', 'Codex'], 92),
+ 'strict-schema': tool_card('OpenAI · Anthropic · Gemini', 'Schemas &amp; configs', LILAC, 'Will strict mode<br>accept your', 'schema?', ['errors', 'ignored keywords', 'auto-fix'], 84),
+})
 out = repo / 'public/og'; out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width':1200,'height':630})
