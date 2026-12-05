@@ -1,0 +1,291 @@
+---
+import Base from '../../layouts/Base.astro';
+import prices from '../../data/prices.json';
+import { DAYS_PER_MONTH } from '../../lib/cost';
+
+const payload = JSON.stringify(prices).replace(/</g, '\\u003c');
+const presets = [
+  { id: 'chat', name: 'Chat reply', v: { in: 1500, out: 400, r: 0, c: 0, d: 5000 } },
+  { id: 'agent', name: 'Agent step', v: { in: 6000, out: 800, r: 1500, c: 60, d: 2000 } },
+  { id: 'rag', name: 'RAG answer', v: { in: 12000, out: 600, r: 0, c: 30, d: 3000 } },
+  { id: 'doc', name: 'Long document', v: { in: 150000, out: 2000, r: 0, c: 0, d: 200 } },
+  { id: 'coding', name: 'Coding agent turn', v: { in: 40000, out: 1500, r: 4000, c: 85, d: 1000 } },
+];
+---
+<Base title="Cost per task" current="cost-per-task" og="cost-per-task" description="What one LLM request costs across Claude, GPT, Gemini, Grok, DeepSeek and Mistral: input, output, reasoning and cached tokens, per request, day and month.">
+  <div class="crumbs"><a href="/">AI</a> / <a href="/#cost">Cost &amp; tokens</a></div>
+  <header class="head">
+    <h1>Cost per task</h1>
+    <p>What one request costs across models, per day and per month. Prices from <a href="https://models.dev" rel="noopener" target="_blank">models.dev</a>, last change <b>{prices.changedAt}</b>.</p>
+  </header>
+
+  <div class="presets" role="group" aria-label="Presets">
+    {presets.map((p) => <button class="chip preset" type="button" data-preset={JSON.stringify(p.v)}>{p.name}</button>)}
+  </div>
+
+  <div class="work">
+    <form class="controls box" id="controls" onsubmit="return false">
+      <div class="field">
+        <label for="f-in">Input tokens per request</label>
+        <input id="f-in" name="in" type="number" inputmode="numeric" min="0" step="100" value="6000">
+      </div>
+      <div class="field">
+        <label for="f-out">Output tokens</label>
+        <input id="f-out" name="out" type="number" inputmode="numeric" min="0" step="50" value="800">
+      </div>
+      <div class="field">
+        <label for="f-r">Reasoning tokens <span class="hint">billed as output</span></label>
+        <input id="f-r" name="r" type="number" inputmode="numeric" min="0" step="100" value="1500">
+      </div>
+      <div class="field">
+        <label for="f-c">Cached share of input <output id="c-out" for="f-c">60%</output></label>
+        <input id="f-c" name="c" type="range" min="0" max="100" step="5" value="60">
+      </div>
+      <div class="field">
+        <label for="f-d">Requests per day</label>
+        <input id="f-d" name="d" type="number" inputmode="numeric" min="0" step="100" value="2000">
+      </div>
+      <label class="check" for="f-b"><input id="f-b" name="b" type="checkbox"> Batch API (50% off at Anthropic, OpenAI, Google)</label>
+      <div class="row-btns">
+        <button class="btn btn-quiet" type="button" id="reset">Reset</button>
+        <button class="btn btn-quiet" type="button" id="copy-link">Copy link</button>
+        <button class="btn btn-quiet" type="button" id="copy-table">Copy table</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section class="results" aria-label="Results">
+      <div class="best box-plain" id="best">
+        <div class="best-label">Cheapest of your picks, per month</div>
+        <div class="best-num" id="best-num">…</div>
+        <div class="best-meta" id="best-meta"></div>
+      </div>
+      <div class="table-wrap">
+        <table id="table">
+          <thead><tr><th scope="col">Model</th><th scope="col" class="num">Request</th><th scope="col" class="num">Day</th><th scope="col" class="num">Month</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <details class="picker box-plain" id="picker">
+    <summary>Models: <span id="pick-count">0</span> picked of <span id="pick-total">0</span></summary>
+    <div class="picker-tools">
+      <label class="visually-hidden" for="pick-filter">Filter models</label>
+      <input id="pick-filter" type="search" placeholder="Filter: opus, gemini, mini…" autocomplete="off">
+      <button class="chip" type="button" id="pick-default">Defaults</button>
+      <button class="chip" type="button" id="pick-none">Clear</button>
+    </div>
+    <div class="groups" id="groups"></div>
+  </details>
+
+  <details class="how">
+    <summary>How it is computed</summary>
+    <ul>
+      <li>Per request = (uncached input × input price + cached input × cache-read price + output × output price + reasoning × reasoning price) ÷ 1,000,000. Prices are USD per million tokens.</li>
+      <li>Reasoning tokens use the model's reasoning price if it has one, otherwise the output price.</li>
+      <li>Long-context pricing applies when the input passes the model's threshold (marked in the table).</li>
+      <li>Cache writes are not counted. Anthropic charges extra when a prompt is first written to cache; at high hit rates that cost is small.</li>
+      <li>Batch applies a flat 50% discount where the provider has a batch API. Month = {DAYS_PER_MONTH} days.</li>
+      <li>Everything runs in this tab. Nothing you type is sent anywhere.</li>
+    </ul>
+  </details>
+
+  <div class="sticky" id="sticky" aria-hidden="true"><span>Cheapest</span><b id="sticky-num"></b><span id="sticky-model"></span></div>
+
+  <script type="application/json" id="prices-data" set:html={payload}></script>
+</Base>
+
+<script>
+  import { cost, defaultIds, money, type Model, type Task } from '../../lib/cost';
+
+  const data = JSON.parse(document.getElementById('prices-data')!.textContent!) as { models: Model[] };
+  const models = data.models;
+  const byId = new Map(models.map((m) => [m.id, m]));
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const f = { in: $<HTMLInputElement>('f-in'), out: $<HTMLInputElement>('f-out'), r: $<HTMLInputElement>('f-r'), c: $<HTMLInputElement>('f-c'), d: $<HTMLInputElement>('f-d'), b: $<HTMLInputElement>('f-b') };
+  const DEFAULT = { in: 6000, out: 800, r: 1500, c: 60, d: 2000, b: false };
+  let picked = new Set<string>(defaultIds(models));
+
+  const n = (el: HTMLInputElement) => { const v = Number(el.value); return Number.isFinite(v) && v > 0 ? v : 0; };
+  const task = (): Task => ({ input: n(f.in), output: n(f.out), reasoning: n(f.r), cached: n(f.c), perDay: n(f.d), batch: f.b.checked });
+
+  // URL keeps the state so a result can be shared in a post.
+  function readUrl() {
+    const q = new URLSearchParams(location.search);
+    for (const k of ['in', 'out', 'r', 'c', 'd'] as const) { const v = q.get(k); if (v !== null && /^\d+$/.test(v)) f[k].value = v; }
+    if (q.get('b') === '1') f.b.checked = true;
+    const m = q.get('m');
+    if (m) { const ids = m.split(',').filter((id) => byId.has(id)); if (ids.length) picked = new Set(ids); }
+  }
+  function writeUrl() {
+    const t = task();
+    const q = new URLSearchParams({ in: String(t.input), out: String(t.output), r: String(t.reasoning), c: String(t.cached), d: String(t.perDay) });
+    if (t.batch) q.set('b', '1');
+    const def = defaultIds(models);
+    const same = def.length === picked.size && def.every((id) => picked.has(id));
+    if (!same) q.set('m', [...picked].join(','));
+    history.replaceState(null, '', `${location.pathname}?${q}`);
+  }
+
+  function esc(s: string) { return s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); }
+
+  let lastRows: { m: Model; perRequest: number; perDay: number; perMonth: number; notes: string[] }[] = [];
+
+  // The URL is only rewritten after the visitor changes something.
+  function render(touchUrl = true) {
+    const t = task();
+    $<HTMLOutputElement>('c-out').textContent = `${t.cached}%`;
+    const rows = [...picked].map((id) => byId.get(id)!).filter(Boolean).map((m) => ({ m, ...cost(m, t) })).sort((a, b) => a.perMonth - b.perMonth);
+    lastRows = rows;
+    const tbody = $('rows');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty">Pick at least one model below.</td></tr>';
+      $('best-num').textContent = '—'; $('best-meta').textContent = ''; $('sticky-num').textContent = '—'; $('sticky-model').textContent = '';
+      if (touchUrl) writeUrl(); return;
+    }
+    const max = Math.max(...rows.map((r) => r.perMonth), 1e-12);
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr class="${i === 0 ? 'top' : ''}">
+        <th scope="row"><span class="m-name">${esc(r.m.name)}</span><span class="m-prov">${esc(r.m.providerName)}</span>${r.notes.length ? `<span class="m-note">${esc(r.notes.join(' · '))}</span>` : ''}
+          <span class="bar" style="width:${Math.max(1.5, (r.perMonth / max) * 100).toFixed(1)}%"></span></th>
+        <td class="num">${money(r.perRequest)}</td><td class="num">${money(r.perDay)}</td><td class="num strong">${money(r.perMonth)}</td>
+      </tr>`).join('');
+    const best = rows[0];
+    $('best-num').textContent = money(best.perMonth);
+    $('best-meta').textContent = `${best.m.name} (${best.m.providerName}) · ${money(best.perRequest)} per request · ${money(best.perDay)} per day`;
+    $('sticky-num').textContent = money(best.perMonth);
+    $('sticky-model').textContent = best.m.name;
+    if (touchUrl) writeUrl();
+  }
+
+  function renderPicker() {
+    const filter = $<HTMLInputElement>('pick-filter').value.trim().toLowerCase();
+    const groups = new Map<string, Model[]>();
+    for (const m of models) {
+      if (filter && !`${m.name} ${m.id} ${m.providerName}`.toLowerCase().includes(filter)) continue;
+      (groups.get(m.providerName) ?? groups.set(m.providerName, []).get(m.providerName)!).push(m);
+    }
+    $('groups').innerHTML = [...groups].map(([prov, list]) => `
+      <fieldset><legend>${esc(prov)}</legend>
+        ${list.map((m) => `<label class="pick"><input type="checkbox" value="${esc(m.id)}" ${picked.has(m.id) ? 'checked' : ''}> <span>${esc(m.name)}</span><small>$${m.input} / $${m.output}</small></label>`).join('')}
+      </fieldset>`).join('') || '<p class="empty">No model matches.</p>';
+    $('pick-count').textContent = String(picked.size);
+    $('pick-total').textContent = String(models.length);
+  }
+
+  function setValues(v: { in: number; out: number; r: number; c: number; d: number; b?: boolean }) {
+    f.in.value = String(v.in); f.out.value = String(v.out); f.r.value = String(v.r); f.c.value = String(v.c); f.d.value = String(v.d);
+    if (v.b !== undefined) f.b.checked = v.b;
+    render();
+  }
+
+  function flash(msg: string) { const s = $('status'); s.textContent = msg; setTimeout(() => { if (s.textContent === msg) s.textContent = ''; }, 2500); }
+  async function copy(text: string, msg: string) {
+    try { await navigator.clipboard.writeText(text); flash(msg); } catch { flash('Copy failed. Select and copy by hand.'); }
+  }
+
+  $('controls').addEventListener('input', () => render());
+  document.querySelectorAll<HTMLButtonElement>('.preset').forEach((b) => b.addEventListener('click', () => setValues(JSON.parse(b.dataset.preset!))));
+  $('reset').addEventListener('click', () => { picked = new Set(defaultIds(models)); renderPicker(); setValues(DEFAULT); });
+  $('copy-link').addEventListener('click', () => copy(location.href, 'Link copied.'));
+  $('copy-table').addEventListener('click', () => {
+    const t = task();
+    const head = `Cost per task: ${t.input} in (${t.cached}% cached), ${t.output} out, ${t.reasoning} reasoning, ${t.perDay}/day${t.batch ? ', batch' : ''}`;
+    const lines = lastRows.map((r) => `| ${r.m.name} | ${money(r.perRequest)} | ${money(r.perDay)} | ${money(r.perMonth)} |`);
+    copy([head, '', '| Model | Request | Day | Month |', '|---|---|---|---|', ...lines, '', `via ${location.origin}/ai/cost-per-task/`].join('\n'), 'Table copied as Markdown.');
+  });
+  $('groups').addEventListener('change', (e) => {
+    const box = e.target as HTMLInputElement;
+    if (box.type !== 'checkbox') return;
+    if (box.checked) picked.add(box.value); else picked.delete(box.value);
+    $('pick-count').textContent = String(picked.size);
+    render();
+  });
+  $('pick-filter').addEventListener('input', renderPicker);
+  $('pick-default').addEventListener('click', () => { picked = new Set(defaultIds(models)); renderPicker(); render(); });
+  $('pick-none').addEventListener('click', () => { picked = new Set(); renderPicker(); render(); });
+
+  // On phones the result scrolls away while editing: show a slim bar instead.
+  const sticky = $('sticky');
+  const watch = new IntersectionObserver(([e]) => sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0));
+  watch.observe($('best'));
+
+  readUrl();
+  renderPicker();
+  render(false);
+</script>
+
+<!-- global: rows and model lists are rendered by the script, so scoped styles would not reach them. This CSS loads only on this page. -->
+<style is:global>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .head { padding: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+  h1 { font-size: clamp(38px, 5vw, 56px); }
+  .head p { color: var(--dim); max-width: 70ch; }
+  .head a, .head b { color: var(--ink); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .preset { background: var(--ground); color: var(--ink); cursor: pointer; min-height: 36px; border-color: var(--field); }
+  .preset:hover { border-color: var(--edge); }
+  .work { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .controls { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .hint { font-weight: 400; color: var(--dim); font-size: 13px; }
+  input[type='number'], input[type='search'] { font: 500 16px var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 9px 10px; width: 100%; }
+  input[type='number']:focus, input[type='search']:focus { border-color: var(--edge); }
+  input[type='range'] { width: 100%; accent-color: var(--ink); height: 28px; }
+  output { font: 700 15px var(--mono); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ink); flex: none; }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row-btns .btn { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .status { min-height: 1.4em; font-size: 14px; color: var(--ok); }
+  .results { display: flex; flex-direction: column; gap: 18px; }
+  .best { padding: 20px 22px; border-width: 3px; }
+  .best-label { font-size: 15px; color: var(--dim); }
+  .best-num { font: 900 clamp(48px, 9vw, 96px)/1 var(--display); letter-spacing: -0.03em; color: var(--hot); margin: 6px 0 8px; white-space: nowrap; }
+  .best-meta { font-size: 15px; }
+  .table-wrap { overflow-x: auto; border: 2px solid var(--edge); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  thead th { text-align: left; font-size: 13px; color: var(--dim); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--edge); white-space: nowrap; }
+  tbody th, tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  tbody th { text-align: left; font-weight: 400; position: relative; padding-bottom: 16px; }
+  .m-name { font-weight: 700; display: block; }
+  .m-prov { display: block; font-size: 13px; color: var(--dim); }
+  .m-note { display: block; font-size: 13px; color: var(--dim); font-style: italic; }
+  .bar { position: absolute; left: 12px; bottom: 6px; height: 5px; border-radius: 3px; background: var(--field); max-width: calc(100% - 24px); }
+  tr.top .bar { background: var(--ink); }
+  .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .strong { font-weight: 700; }
+  .empty { color: var(--dim); padding: 16px; }
+  .picker, .how { margin-top: 28px; padding: 0; }
+  .picker summary, .how summary { cursor: pointer; padding: 14px 18px; font-weight: 700; }
+  .picker-tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 14px; align-items: center; }
+  .picker-tools input { flex: 1 1 240px; }
+  .picker-tools .chip { background: var(--ground); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 0 18px 18px; }
+  fieldset { border: 2px solid var(--line); border-radius: 6px; margin: 0; padding: 8px 12px 10px; }
+  legend { font-weight: 700; padding: 0 4px; }
+  .pick { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; font-size: 15px; cursor: pointer; }
+  .pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+  .pick small { font: 500 13px var(--mono); color: var(--dim); white-space: nowrap; }
+  .how { border: 0; }
+  .how summary { padding-left: 0; }
+  .how ul { margin: 0; padding-left: 20px; color: var(--dim); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+  .sticky { display: none; }
+  @media (max-width: 1240px) {
+    .work { grid-template-columns: minmax(0, 1fr); }
+    .results { order: -1; }
+    .sticky.on { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; gap: 10px; align-items: baseline; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--ground); border-top: 2px solid var(--edge); font-size: 14px; }
+    .sticky b { font: 900 22px var(--display); color: var(--hot); }
+    .sticky span:last-child { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  @media (max-width: 600px) {
+    table { font-size: 14px; }
+    tbody th, tbody td, thead th { padding: 8px 6px; }
+    .bar { left: 6px; }
+  }
+</style>

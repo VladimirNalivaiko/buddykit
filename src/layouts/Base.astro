@@ -1,0 +1,138 @@
+---
+import '@fontsource/archivo/800.css';
+import '@fontsource/archivo/900.css';
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+import { sections, toolHref } from '../data/catalog';
+
+interface Props { title: string; description: string; current?: string; og?: string; noindex?: boolean }
+const { title, description, current, og = 'default', noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(`/og/${og}.png`, Astro.site);
+const fullTitle = current ? `${title} · buddykit` : title;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{fullTitle}</title>
+<meta name="description" content={description}>
+<link rel="canonical" href={canonical}>
+{noindex && <meta name="robots" content="noindex">}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content={fullTitle}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={canonical}>
+<meta property="og:image" content={ogImage}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@dyorbuddy">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#140A20" media="(prefers-color-scheme: dark)">
+<script is:inline>
+  try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="/" aria-label="buddykit home">BUDDYKIT<span>/</span></a>
+  <div class="top-right">
+    <span class="local"><span class="dot" aria-hidden="true"></span>Runs in your browser</span>
+    <button class="btn btn-quiet theme" type="button" id="theme-toggle" aria-label="Switch colour theme">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+      <span id="theme-label">Theme</span>
+    </button>
+    <a class="btn" href="https://x.com/dyorbuddy" rel="me noopener" target="_blank">@dyorbuddy</a>
+  </div>
+</header>
+<div class="frame">
+  <nav class="side" aria-label="Tools">
+    {sections.map((s) => (
+      <div class="side-section">
+        <div class="side-head">{s.name} tools</div>
+        {s.categories.map((c) => (
+          <div class="side-cat">
+            <a class="side-cat-name" href={`/#${c.id}`}><span class={`sq fill-${c.fill}`} aria-hidden="true"></span>{c.name}</a>
+            <ul>
+              {c.tools.map((t) => (
+                <li>
+                  <a class={t.status === 'soon' ? 'soon' : undefined} href={toolHref(s.id, t.slug)} aria-current={current === t.slug ? 'page' : undefined}>{t.name}{t.status === 'soon' && <small> soon</small>}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div class="side-note">New tools drop on X first. <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank">Follow @dyorbuddy</a></div>
+  </nav>
+  <main id="main">
+    <slot />
+    <footer class="foot">
+      <span>Built by <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank">@dyorbuddy</a>. Follow for new tools.</span>
+      <span>No cookies, no accounts, no ads. <a href="https://github.com/VladimirNalivaiko/buddykit" rel="noopener" target="_blank">Source on GitHub</a></span>
+    </footer>
+  </main>
+</div>
+<script>
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const label = document.getElementById('theme-label');
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const current = () => (root.dataset.theme as 'light' | 'dark' | undefined) ?? (media.matches ? 'dark' : 'light');
+  const paint = () => { if (label) label.textContent = current() === 'dark' ? 'Light' : 'Dark'; };
+  btn?.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
+    paint();
+  });
+  media.addEventListener('change', paint);
+  paint();
+</script>
+<style>
+  .top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 12px max(16px, 3vw); border-bottom: 2px solid var(--edge); }
+  .logo { font: 900 22px/1 var(--display); letter-spacing: -0.02em; text-decoration: none; }
+  .logo span { color: var(--dim); }
+  .top-right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .local { display: inline-flex; align-items: center; gap: 8px; font: 500 13px/1 var(--mono); color: var(--dim); margin-right: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .theme { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .top .btn:last-child { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .frame { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100svh - 66px); }
+  .side { border-right: 2px solid var(--line); padding: 24px 20px; display: flex; flex-direction: column; gap: 22px; }
+  .side-head { font: 700 13px/1 var(--mono); color: var(--dim); margin-bottom: 14px; }
+  .side-cat { margin-bottom: 18px; }
+  .side-cat-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-bottom: 6px; text-decoration: none; }
+  .side-cat-name:hover { text-decoration: underline; }
+  .sq { width: 14px; height: 14px; border: 2px solid var(--edge); border-radius: 3px; flex: none; }
+  .side ul { list-style: none; margin: 0; padding: 0 0 0 22px; display: flex; flex-direction: column; gap: 2px; }
+  .side li a { display: block; padding: 5px 8px; border-radius: 5px; font-size: 15px; text-decoration: none; }
+  .side li a:hover { background: var(--surface); }
+  .side li a[aria-current='page'] { background: var(--ink); color: var(--ground); font-weight: 700; }
+  .side a.soon { color: var(--dim); }
+  .side a.soon:hover { color: var(--ink); }
+  .side a.soon[aria-current='page'] { color: var(--ground); }
+  .side .soon small { font: 500 13px var(--mono); }
+  .side-note { margin-top: auto; border: 2px dashed var(--dim); border-radius: var(--radius); padding: 14px; font-size: 14px; line-height: 1.45; color: var(--dim); }
+  .side-note a { color: var(--ink); font-weight: 700; }
+  main { padding: 0 max(16px, 3vw); display: flex; flex-direction: column; }
+  .foot { margin-top: auto; padding: 40px 0 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; font-size: 14px; color: var(--dim); }
+  .foot a { color: var(--ink); font-weight: 700; }
+  @media (max-width: 1024px) {
+    .frame { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .local { display: none; }
+  }
+  @media (max-width: 480px) {
+    #theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .logo { font-size: 19px; }
+    .top { flex-wrap: nowrap; }
+  }
+</style>
+</body>
+</html>

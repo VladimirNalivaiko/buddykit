@@ -1,0 +1,54 @@
+---
+// Pages for tools that are not built yet. Live tools have their own .astro file next to this one.
+import Base from '../../layouts/Base.astro';
+import { sections, toolHref } from '../../data/catalog';
+
+export function getStaticPaths() {
+  const ai = sections.find((s) => s.id === 'ai')!;
+  return ai.categories.flatMap((c) =>
+    c.tools.filter((t) => t.status === 'soon').map((t) => ({ params: { slug: t.slug }, props: { tool: t, category: c } })),
+  );
+}
+
+const { tool, category } = Astro.props;
+const live = sections[0].categories.flatMap((c) => c.tools.filter((t) => t.status === 'live'));
+---
+<Base title={tool.name} current={tool.slug} noindex description={`${tool.name}: ${tool.desc} Coming soon to buddykit.`}>
+  <div class="crumbs"><a href="/">AI</a> / <a href={`/#${category.id}`}>{category.name}</a></div>
+  <section class="soon-page">
+    <div class="title-row">
+      <span class={`glyph big fill-${category.fill}`}>{tool.glyph}</span>
+      <h1>{tool.name}</h1>
+      <span class="tag tag-soon">Soon</span>
+    </div>
+    <p class="desc">{tool.desc}</p>
+    <div class="notify box">
+      <h2>Not built yet.</h2>
+      <p>New tools are announced on X the day they ship. Follow to get this one first.</p>
+      <a class="btn" href="https://x.com/dyorbuddy" rel="noopener" target="_blank">Follow @dyorbuddy on X</a>
+    </div>
+    {live.length > 0 && (
+      <div class="meanwhile">
+        <h2>Works today</h2>
+        <ul>
+          {live.map((t) => <li><a href={toolHref('ai', t.slug)}>{t.name}</a>: {t.desc}</li>)}
+        </ul>
+      </div>
+    )}
+  </section>
+</Base>
+
+<style>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .soon-page { padding: 14px 0 24px; display: flex; flex-direction: column; gap: 22px; max-width: 760px; }
+  .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .glyph.big { width: 44px; height: 44px; font-size: 18px; border-radius: 8px; }
+  h1 { font-size: clamp(38px, 5vw, 56px); }
+  .desc { font-size: 19px; color: var(--dim); }
+  .notify { padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .notify h2 { font-size: 28px; }
+  .meanwhile h2 { font-size: 22px; margin-bottom: 8px; }
+  .meanwhile ul { margin: 0; padding-left: 20px; color: var(--dim); }
+  .meanwhile a { color: var(--ink); font-weight: 700; }
+</style>

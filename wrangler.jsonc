@@ -1,0 +1,10 @@
+// Cloudflare Workers, static assets only: no server code runs.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buddykit",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Not found · buddykit" description="This page does not exist.">
+  <section class="nf">
+    <h1>Not here.</h1>
+    <p>This tool may not exist yet. New ones drop on X first.</p>
+    <div class="nf-actions"><a class="btn" href="/">All tools</a><a class="btn btn-quiet" href="https://x.com/dyorbuddy" rel="noopener" target="_blank">Follow @dyorbuddy</a></div>
+  </section>
+</Base>
+<style>
+  .nf { padding: 72px 0; display: flex; flex-direction: column; gap: 18px; }
+  h1 { font-size: clamp(48px, 7vw, 88px); text-transform: uppercase; }
+  p { color: var(--dim); font-size: 18px; }
+  .nf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+</style>

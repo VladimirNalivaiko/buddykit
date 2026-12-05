@@ -1,0 +1,59 @@
+/* Tokens: one name, two values (light, dark). Contrast checked against WCAG on 2026-12-05.
+   hot is used once per screen: the hero box on home, the main number on a tool page. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#FFFFFF, #140A20);
+  --surface: light-dark(#F4EEFA, #1D1030);
+  --ink: light-dark(#140A20, #E9DDFF);
+  --dim: light-dark(#6B5A85, #9B86BD);
+  --line: light-dark(#D9CFE6, #3A1F5C);
+  --edge: light-dark(#140A20, #E9DDFF);
+  --field: light-dark(#6B5A85, #7A5BAA);
+  --hot: light-dark(#D10F72, #FF3D9A);
+  --on-hot: light-dark(#FFFFFF, #140A20);
+  --ok: light-dark(#0A7A5D, #7BE0A8);
+  --on-ok: light-dark(#FFFFFF, #140A20);
+  --cat-cost: light-dark(#FFE68A, #FFD84A);
+  --cat-schemas: light-dark(#E4D7FF, #B58CFF);
+  --cat-logs: light-dark(#C9F3F5, #5EE6F0);
+  --cat-ink: #140A20;
+  --display: 'Archivo', 'Arial Black', system-ui, sans-serif;
+  --text: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --radius: 8px;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.55 var(--text); overflow-x: clip; }
+a { color: inherit; }
+img, svg { max-width: 100%; }
+h1, h2, h3 { font-family: var(--display); font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; margin: 0; }
+p { margin: 0; }
+code, kbd, pre { font-family: var(--mono); }
+:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 10; background: var(--ink); color: var(--ground); padding: 8px 12px; border-radius: 6px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Brutal pieces */
+.box { background: var(--surface); border: 2px solid var(--edge); border-radius: var(--radius); box-shadow: 4px 4px 0 var(--edge); }
+.box-plain { border: 2px solid var(--edge); border-radius: var(--radius); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 2px solid var(--edge); border-radius: 6px; background: var(--ink); color: var(--ground); font: 700 15px/1 var(--text); text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 var(--edge); transition: transform .08s, box-shadow .08s; }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--edge); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+.btn-quiet { background: var(--ground); color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.2 var(--mono); border: 2px solid var(--line); border-radius: 5px; padding: 4px 8px; }
+.tag { display: inline-flex; align-items: center; font: 700 13px/1.2 var(--mono); border-radius: 4px; padding: 3px 8px; white-space: nowrap; }
+.tag-soon { color: var(--dim); border: 2px dashed var(--dim); padding: 1px 7px; }
+.tag-live { background: var(--ok); color: var(--on-ok); }
+.glyph { width: 28px; height: 28px; flex: none; border-radius: 5px; background: var(--cat-ink); display: inline-flex; align-items: center; justify-content: center; font: 700 14px/1 var(--mono); }
+.fill-cost { background: var(--cat-cost); color: var(--cat-ink); }
+.fill-schemas { background: var(--cat-schemas); color: var(--cat-ink); }
+.fill-logs { background: var(--cat-logs); color: var(--cat-ink); }
+.glyph.fill-cost, .glyph.fill-schemas, .glyph.fill-logs { background: var(--cat-ink); }
+.glyph.fill-cost { color: #FFD84A; } .glyph.fill-schemas { color: #B58CFF; } .glyph.fill-logs { color: #5EE6F0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
