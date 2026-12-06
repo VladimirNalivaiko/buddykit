@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { sections, allTools, liveCount, toolHref } from '../data/catalog';
+import { sections, toolHref } from '../data/catalog';
 import prices from '../data/prices.json';
 import { cost, defaultIds, money, type Model } from '../lib/cost';
 import { tiers, credits } from '../data/free';
@@ -12,18 +12,22 @@ const ranked = picked.map((m) => ({ m, c: cost(m, step) })).sort((a, b) => a.c.p
 const low = ranked[0];
 const high = ranked[ranked.length - 1];
 const times = Math.round(high.c.perMonth / low.c.perMonth);
-const providers = new Set(models.map((m) => m.provider)).size;
 const ai = sections[0];
 const freeCount = tiers.length + credits.length + ((prices as any).free?.length ?? 0);
 ---
-<Base title="buddykit: small tools for people who build agents" description="Free browser tools for people who build AI agents: cost per task, prompt caching, strict schemas, MCP configs, secret scrubbing and Claude Code spend. Nothing you paste leaves your device.">
+<Base title="buddykit: small tools for people who build agents" description="Free browser tools for people who build AI agents: cost per task, prompt caching, strict schemas, MCP configs, secret scrubbing and Claude Code spend. Plus a checked list of free AI APIs and credits. Nothing you paste leaves your device.">
   <section class="hero">
     <div class="hero-text">
       <h1>Small tools<br>for agent<br><span class="hot-box">builders.</span></h1>
       <p class="lede">One problem per tool. Paste, get the answer, copy it back. Runs in your browser, no signup, nothing uploaded.</p>
+      <a class="free-band" href="/ai/free/" data-umami-event="free-band-click">
+        <span class="fb-num">{freeCount}</span>
+        <span class="fb-text"><b>ways to build with AI for $0</b><span>Free API tiers, free models and credit programs, checked against official pages.</span></span>
+        <span class="fb-go" aria-hidden="true">→</span>
+      </a>
       <div class="who">
-        <a class="who-row" href="#cost"><b>Building on the API?</b><span>Cost per task, cache planner, strict schemas</span></a>
-        <a class="who-row" href="#logs"><b>Living in Claude Code or Cursor?</b><span>Your spend at API prices, MCP configs, secret scrubber</span></a>
+        <a class="who-row" href="#cost"><span class="who-t"><b>Building on the API?</b><span>Cost per task, cache planner, strict schemas</span></span><span class="who-go" aria-hidden="true">→</span></a>
+        <a class="who-row" href="#logs"><span class="who-t"><b>Living in Claude Code or Cursor?</b><span>Your spend at API prices, MCP configs, secret scrubber</span></span><span class="who-go" aria-hidden="true">→</span></a>
       </div>
     </div>
     <a class="example box" href={toolHref('ai', 'cost-per-task')}>
@@ -42,21 +46,9 @@ const freeCount = tiers.length + credits.length + ((prices as any).free?.length 
         </div>
       </div>
       <div class="ex-times"><b>{times}×</b> apart for the same work</div>
-      <div class="ex-foot">Prices from models.dev, last change {prices.changedAt}. Try your own numbers →</div>
+      <span class="ex-cta">Try your own numbers →</span>
+      <div class="ex-foot">Prices from models.dev, last change {prices.changedAt}.</div>
     </a>
-  </section>
-
-  <a class="free-band" href="/ai/free/" data-umami-event="free-band-click">
-    <span class="fb-num">{freeCount}</span>
-    <span class="fb-text"><b>ways to build with AI for $0</b><span>Free API tiers, free models and credit programs, checked against official pages. Plus what stopped being free.</span></span>
-    <span class="fb-go">Open the list →</span>
-  </a>
-
-  <section class="stats" aria-label="Facts">
-    <div><b>{String(liveCount).padStart(2, '0')}</b><span>{liveCount === allTools.length ? 'tools, all free' : `of ${allTools.length} tools live`}</span></div>
-    <div><b>{models.length}</b><span>models priced</span></div>
-    <div><b>{providers}</b><span>providers</span></div>
-    <div><b>0</b><span>uploads</span></div>
   </section>
 
   <section class="story" aria-labelledby="story-h">
@@ -68,54 +60,47 @@ const freeCount = tiers.length + credits.length + ((prices as any).free?.length 
     </div>
   </section>
 
-  <div id="tools" class="cats">
-    {ai.categories.map((c) => (
-      <section class="cat" id={c.id}>
-        <div class="cat-head">
-          <h2><span class={`cat-flag fill-${c.fill}`}>{c.name}</span></h2>
-          <p>{c.blurb}</p>
+  <section id="tools" class="all" aria-labelledby="all-h">
+    <h2 id="all-h">All tools</h2>
+    <div class="all-grid">
+      {ai.categories.map((c) => (
+        <div class="all-cat" id={c.id}>
+          <h3><span class={`cat-flag fill-${c.fill}`}>{c.name}</span></h3>
+          <p class="all-blurb">{c.blurb}</p>
+          <ul>
+            {c.tools.map((t) => (
+              <li>
+                <a href={toolHref(ai.id, t.slug)}>
+                  <span class={`glyph fill-${c.fill}`} aria-hidden="true">{t.glyph}</span>
+                  <span class="all-t"><b>{t.name}{t.status === 'soon' && <small> soon</small>}</b><span>{t.desc}</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div class="cards">
-          {c.tools.map((t) => t.status === 'live' ? (
-            <a class="card box" href={toolHref(ai.id, t.slug)}>
-              <div class="card-top"><span class={`glyph fill-${c.fill}`}>{t.glyph}</span><span class="tag tag-live">{t.tag}</span></div>
-              <h3>{t.name}</h3>
-              <p>{t.desc}</p>
-              <span class="open">Open →</span>
-            </a>
-          ) : (
-            <a class="card soon-card" href={toolHref(ai.id, t.slug)}>
-              <div class="card-top"><span class={`glyph fill-${c.fill}`}>{t.glyph}</span><span class="tag tag-soon">Soon</span></div>
-              <h3>{t.name}</h3>
-              <p>{t.desc}</p>
-              <span class="open">Get notified →</span>
-            </a>
-          ))}
-        </div>
-      </section>
-    ))}
-  </div>
+      ))}
+    </div>
+  </section>
 </Base>
 
 <style>
-  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 48px 0 36px; }
-  h1 { font-size: clamp(48px, 6.6vw, 96px); line-height: .92; letter-spacing: -0.035em; text-transform: uppercase; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: center; padding: 40px 0; }
+  h1 { font-size: clamp(42px, 4.9vw, 84px); line-height: .92; letter-spacing: -0.035em; text-transform: uppercase; }
   .hot-box { display: inline-block; margin-top: 10px; padding: 2px 16px 8px; background: var(--hot); color: var(--on-hot); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--edge); transform: rotate(-1.5deg); }
-  .lede { margin-top: 26px; font-size: 18px; color: var(--dim); max-width: 520px; }
-  .who { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
-  .who-row { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--radius); text-decoration: none; background: var(--ground); transition: transform .08s, box-shadow .08s; }
+  .lede { margin-top: 22px; font-size: 18px; color: var(--dim); max-width: 540px; }
+  .free-band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 18px; margin-top: 22px; max-width: 580px; background: var(--cat-cost); color: var(--cat-ink); border: 3px solid var(--edge); border-radius: var(--radius); box-shadow: 5px 5px 0 var(--edge); text-decoration: none; transition: transform .08s, box-shadow .08s; }
+  .free-band:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--edge); }
+  .fb-num { font: 900 48px/1 var(--display); letter-spacing: -0.03em; }
+  .fb-text { display: flex; flex-direction: column; gap: 2px; }
+  .fb-text b { font: 900 20px/1.1 var(--display); }
+  .fb-text span { font-size: 15px; }
+  .fb-go, .who-go { font: 900 24px/1 var(--display); }
+  .who { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; max-width: 580px; }
+  .who-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--radius); text-decoration: none; background: var(--ground); transition: transform .08s, box-shadow .08s; }
   .who-row:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--edge); }
-  .who-row b { font-size: 17px; }
-  .who-row span { font-size: 15px; color: var(--dim); }
-  .story { margin-bottom: 48px; }
-  .story h2 { font-size: 30px; margin-bottom: 18px; }
-  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .step { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-decoration: none; transition: transform .08s, box-shadow .08s; }
-  .step:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--edge); }
-  .step b { font: 900 22px/1.1 var(--display); }
-  .step span:not(.step-n):not(.open) { color: var(--dim); font-size: 15px; flex-grow: 1; }
-  .step-n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--ground); display: inline-flex; align-items: center; justify-content: center; font: 700 15px var(--mono); }
-  .actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .who-t { display: flex; flex-direction: column; gap: 2px; }
+  .who-t b { font-size: 17px; }
+  .who-t span { font-size: 15px; color: var(--dim); }
   .example { display: flex; flex-direction: column; gap: 10px; padding: 24px; text-decoration: none; box-shadow: 6px 6px 0 var(--edge); border-width: 3px; }
   .ex-head { font: 900 24px/1.1 var(--display); }
   .ex-sub { font: 500 13px/1.4 var(--mono); color: var(--dim); }
@@ -127,44 +112,36 @@ const freeCount = tiers.length + credits.length + ((prices as any).free?.length 
   .ex-val small { font: 500 14px var(--text); color: var(--dim); margin-left: 2px; }
   .ex-times { font-size: 17px; }
   .ex-times b { font: 900 22px var(--display); }
-  .ex-foot { font-size: 14px; color: var(--dim); }
-  .example:hover .ex-foot { color: var(--ink); }
-  .free-band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 16px 20px; margin-bottom: 24px; background: var(--cat-cost); color: var(--cat-ink); border: 3px solid var(--edge); border-radius: var(--radius); box-shadow: 5px 5px 0 var(--edge); text-decoration: none; transition: transform .08s, box-shadow .08s; }
-  .free-band:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--edge); }
-  .fb-num { font: 900 54px/1 var(--display); letter-spacing: -0.03em; }
-  .fb-text { display: flex; flex-direction: column; gap: 2px; }
-  .fb-text b { font: 900 22px/1.1 var(--display); }
-  .fb-text span { font-size: 15px; }
-  .fb-go { font-weight: 700; white-space: nowrap; }
-  @media (max-width: 640px) { .free-band { grid-template-columns: auto minmax(0, 1fr); } .fb-go { grid-column: 1 / -1; } }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); border: 2px solid var(--edge); border-radius: var(--radius); margin-bottom: 48px; }
-  .stats div { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; border-right: 2px solid var(--line); }
-  .stats div:last-child { border-right: 0; }
-  .stats b { font: 900 34px/1 var(--display); }
-  .stats span { font-size: 14px; color: var(--dim); }
-  .cats { display: flex; flex-direction: column; gap: 44px; scroll-margin-top: 16px; }
-  .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin-bottom: 18px; }
-  .cat-head h2 { font-size: 30px; }
-  .cat-flag { display: inline-block; padding: 4px 12px 6px; border: 2px solid var(--edge); border-radius: 6px; }
-  .cat-head p { color: var(--dim); }
-  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-  .card { display: flex; flex-direction: column; gap: 10px; padding: 20px; text-decoration: none; min-height: 196px; transition: transform .08s, box-shadow .08s; }
-  a.card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--edge); }
-  .soon-card { border: 2px dashed var(--line); border-radius: var(--radius); color: var(--dim); text-decoration: none; }
-  a.soon-card:hover { border-color: var(--edge); }
-  .soon-card h3 { color: var(--ink); opacity: .75; }
-  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .card h3 { font-size: 24px; }
-  .card p { font-size: 15px; line-height: 1.5; flex-grow: 1; }
-  a.card p { color: var(--dim); }
+  .ex-cta { align-self: flex-start; font-weight: 700; font-size: 16px; padding: 8px 14px; border: 2px solid var(--edge); border-radius: 6px; background: var(--ink); color: var(--ground); }
+  .example:hover .ex-cta { box-shadow: 3px 3px 0 var(--hot); }
+  .ex-foot { font-size: 13px; color: var(--dim); }
+  .story { margin-bottom: 48px; }
+  .story h2, .all h2 { font-size: 30px; margin-bottom: 18px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .step { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-decoration: none; transition: transform .08s, box-shadow .08s; }
+  .step:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--edge); }
+  .step b { font: 900 22px/1.1 var(--display); }
+  .step span:not(.step-n):not(.open) { color: var(--dim); font-size: 15px; flex-grow: 1; }
+  .step-n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--ground); display: inline-flex; align-items: center; justify-content: center; font: 700 15px var(--mono); }
   .open { font-weight: 700; }
+  .all-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .all-cat { scroll-margin-top: 16px; }
+  .all-cat h3 { font-size: 22px; margin-bottom: 6px; }
+  .cat-flag { display: inline-block; padding: 4px 12px 6px; border: 2px solid var(--edge); border-radius: 6px; }
+  .all-blurb { color: var(--dim); font-size: 15px; margin-bottom: 10px; }
+  .all-cat ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .all-cat a { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 2px solid var(--line); border-radius: var(--radius); text-decoration: none; transition: border-color .08s; }
+  .all-cat a:hover { border-color: var(--edge); }
+  .all-t { display: flex; flex-direction: column; gap: 2px; }
+  .all-t b { font-size: 16px; }
+  .all-t span { font-size: 14px; color: var(--dim); }
   @media (max-width: 1100px) { .hero { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 900px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .steps, .all-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {
-    .hero { padding-top: 28px; }
-    .cards { grid-template-columns: minmax(0, 1fr); }
+    .hero { padding-top: 24px; }
+    .lede { font-size: 17px; margin-top: 18px; }
+    .fb-num { font-size: 40px; }
     .ex-row { grid-template-columns: minmax(0, 1fr) auto; }
     .ex-label { grid-column: 1 / -1; }
-    .stats div { border-right: 0; border-bottom: 2px solid var(--line); }
   }
 </style>

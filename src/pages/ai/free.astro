@@ -13,7 +13,7 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
   <header class="fr-head">
     <div>
       <h1>Free AI for builders</h1>
-      <p>Free API tiers, models you can call for $0 today, and credit programs. Every entry links to the official page and says when we checked it. No referral links: we earn nothing from any of these.</p>
+      <p>Free API tiers, models you can call for $0 today, and credit programs. Each entry links to the official page; all checked on {CHECKED}. No referral links: we earn nothing from these.</p>
     </div>
     <div class="fr-count box-plain"><b>{total}</b><span>ways to build for $0</span></div>
   </header>
@@ -35,7 +35,7 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
     <div class="grid">
       {tiers.map((t) => (
         <article class="item box" data-text={`${t.provider} ${t.what} ${t.limits} ${t.notes}`.toLowerCase()}>
-          <div class="it-top"><h3>{t.provider}</h3>{t.verified ? <span class="tag tag-live">Checked {t.checked}</span> : <span class="tag tag-soon">Not verified</span>}</div>
+          <div class="it-top"><h3>{t.provider}</h3>{!t.verified && <span class="tag tag-soon">Not verified</span>}</div>
           <p class="what">{t.what}</p>
           <dl>
             <div><dt>Limits</dt><dd>{t.limits}</dd></div>
@@ -52,14 +52,14 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
     <p class="sub">Models priced at $0 in the <a href="https://models.dev" rel="noopener" target="_blank">models.dev</a> catalog, updated every day (last change {prices.changedAt}). Free endpoints usually have tight rate limits and may log prompts; read the provider's terms.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Model</th><th scope="col">Where</th><th scope="col" class="num">Context</th><th scope="col">Can</th></tr></thead>
+        <thead><tr><th scope="col">Model</th><th scope="col">Where</th><th scope="col" class="num">Context</th><th scope="col" class="can">Can</th></tr></thead>
         <tbody>
           {free.map((m) => (
             <tr data-text={`${m.name} ${m.id} ${m.providerName}`.toLowerCase()}>
               <th scope="row"><a href={m.url} rel="noopener" target="_blank">{m.name}</a><code>{m.id}</code></th>
               <td>{m.providerName}</td>
               <td class="num">{ctx(m.context)}</td>
-              <td>{[m.tools && 'tools', m.reasoning && 'reasoning'].filter(Boolean).join(', ') || '—'}</td>
+              <td class="can">{[m.tools && 'tools', m.reasoning && 'reasoning'].filter(Boolean).join(', ') || '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -73,7 +73,8 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
     <div class="grid">
       {credits.map((c) => (
         <article class="item box" data-text={`${c.program} ${c.what} ${c.who} ${c.how}`.toLowerCase()}>
-          <div class="it-top"><h3>{c.program}</h3>{c.verified ? <span class="tag tag-live">Checked {c.checked}</span> : <span class="tag tag-soon">Not verified</span>}</div>
+          <div class="it-top"><h3>{c.program}</h3>{!c.verified && <span class="tag tag-soon">Not verified</span>}</div>
+          <div class={`amount${/not published/i.test(c.amount) ? ' quiet' : ''}`}>{c.amount}</div>
           <p class="what">{c.what}</p>
           <dl>
             <div><dt>Who</dt><dd>{c.who}</dd></div>
@@ -172,7 +173,7 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
   tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   tbody tr[hidden] { display: none; }
   tbody th { text-align: left; font-weight: 600; }
-  tbody th code { display: block; font: 500 12.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+  tbody th code { display: block; font: 500 13px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
   .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
   .gone { list-style: none; margin: 0; padding: 0; border: 2px dashed var(--line); border-radius: var(--radius); }
   .gone li { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -184,5 +185,14 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
   .empty-all { color: var(--dim); }
   .report { color: var(--dim); font-size: 14px; }
   .report a { color: var(--ink); font-weight: 700; }
-  @media (max-width: 700px) { .fr-head { grid-template-columns: minmax(0, 1fr); } }
+  .amount { font: 900 26px/1.1 var(--display); letter-spacing: -0.01em; }
+  .amount.quiet { font: 600 15px var(--text); color: var(--dim); }
+  @media (max-width: 700px) {
+    .fr-head { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 16px; }
+    .fr-head p { font-size: 15px; }
+    .fr-count { flex-direction: row; align-items: baseline; gap: 10px; padding: 8px 14px; border-width: 2px; justify-self: start; }
+    .fr-count b { font-size: 36px; }
+    .fr-tools { margin-bottom: 18px; }
+  }
+  @media (max-width: 600px) { .can { display: none; } }
 </style>
