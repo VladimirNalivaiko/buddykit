@@ -39,6 +39,11 @@ export const sections: Section[] = [
   },
 ];
 
+// Reference pages that are not tools.
+export const resources = [
+  { section: 'ai', slug: 'free', name: 'Free AI for builders', desc: 'Free API tiers, models you can call for $0 today, and credit programs. Checked against official pages, with dates.' },
+];
+
 export const allTools = sections.flatMap((s) => s.categories.flatMap((c) => c.tools.map((t) => ({ ...t, section: s.id, category: c }))));
 export const liveCount = allTools.filter((t) => t.status === 'live').length;
 export const toolHref = (section: string, slug: string) => `/${section}/${slug}/`;

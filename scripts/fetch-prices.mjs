@@ -69,19 +69,46 @@ function reduce(api) {
   return models;
 }
 
+// Free text models where $0 means free API use (not "included in a paid plan").
+// OpenRouter: the ":free" variants. NVIDIA: the NIM API catalog. Google: models at $0 on the Gemini API.
+const FREE_SOURCES = {
+  openrouter: { keep: (m) => m.id.endsWith(':free') || m.id === 'openrouter/free', page: (m) => `https://openrouter.ai/${m.id}` },
+  // NVIDIA's catalog also lists perception, safety and translation models; keep general chat models (tool calling).
+  nvidia: { keep: (m) => !!m.tool_call, page: () => 'https://build.nvidia.com/models' },
+  google: { keep: () => true, page: () => 'https://ai.google.dev/gemini-api/docs/models' },
+};
+function reduceFree(api) {
+  const out = [];
+  for (const [pid, rule] of Object.entries(FREE_SOURCES)) {
+    const p = api[pid];
+    if (!p?.models) continue;
+    for (const m of Object.values(p.models)) {
+      const c = m.cost ?? {};
+      if (c.input !== 0 || c.output !== 0) continue;
+      if (m.type && !['chat', 'text'].includes(m.type)) continue;
+      if (!m.modalities?.output?.includes('text') || !num(m.limit?.context)) continue;
+      if (m.status === 'deprecated' || !rule.keep(m)) continue;
+      out.push({ provider: pid, providerName: p.name, id: m.id, name: m.name, context: m.limit.context, released: m.release_date ?? '', reasoning: !!m.reasoning, tools: !!m.tool_call, url: rule.page(m) });
+    }
+  }
+  return out.sort((a, b) => a.providerName.localeCompare(b.providerName) || b.released.localeCompare(a.released) || a.id.localeCompare(b.id));
+}
+
 const res = await fetch(SOURCE, { headers: { 'user-agent': 'buddykit-price-sync' } });
 if (!res.ok) throw new Error(`models.dev answered ${res.status}`);
-const models = reduce(await res.json());
+const api = await res.json();
+const models = reduce(api);
+const free = reduceFree(api);
 if (models.length < 20) throw new Error(`only ${models.length} models parsed, refusing to overwrite`);
 
 let previous = null;
 try { previous = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
-const same = previous && JSON.stringify(previous.models) === JSON.stringify(models);
+const same = previous && JSON.stringify(previous.models) === JSON.stringify(models) && JSON.stringify(previous.free) === JSON.stringify(free);
 if (same) {
   console.log(`no price changes (${models.length} models)`);
 } else {
   const today = new Date();
   const changedAt = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}-${String(today.getUTCDate()).padStart(2, '0')}`;
-  await writeFile(OUT, JSON.stringify({ source: SOURCE, changedAt, models }, null, 1) + '\n');
-  console.log(`wrote ${models.length} models, changedAt ${changedAt}`);
+  await writeFile(OUT, JSON.stringify({ source: SOURCE, changedAt, models, free }, null, 1) + '\n');
+  console.log(`wrote ${models.length} models and ${free.length} free models, changedAt ${changedAt}`);
 }

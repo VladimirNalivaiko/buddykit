@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { sections, allTools, liveCount, toolHref } from '../data/catalog';
 import prices from '../data/prices.json';
 import { cost, defaultIds, money, type Model } from '../lib/cost';
+import { tiers, credits } from '../data/free';
 
 const models = prices.models as Model[];
 const step = { input: 6000, output: 800, reasoning: 1500, cached: 60, perDay: 2000, batch: false, writeNew: true };
@@ -13,15 +14,16 @@ const high = ranked[ranked.length - 1];
 const times = Math.round(high.c.perMonth / low.c.perMonth);
 const providers = new Set(models.map((m) => m.provider)).size;
 const ai = sections[0];
+const freeCount = tiers.length + credits.length + ((prices as any).free?.length ?? 0);
 ---
 <Base title="buddykit: small tools for people who build agents" description="Free browser tools for people who build AI agents: cost per task, prompt caching, strict schemas, MCP configs, secret scrubbing and Claude Code spend. Nothing you paste leaves your device.">
   <section class="hero">
     <div class="hero-text">
       <h1>Small tools<br>for agent<br><span class="hot-box">builders.</span></h1>
       <p class="lede">One problem per tool. Paste, get the answer, copy it back. Runs in your browser, no signup, nothing uploaded.</p>
-      <div class="actions">
-        <a class="btn" href={toolHref('ai', 'cost-per-task')}>Open cost per task →</a>
-        <a class="btn btn-quiet" href="#tools">See all tools</a>
+      <div class="who">
+        <a class="who-row" href="#cost"><b>Building on the API?</b><span>Cost per task, cache planner, strict schemas</span></a>
+        <a class="who-row" href="#logs"><b>Living in Claude Code or Cursor?</b><span>Your spend at API prices, MCP configs, secret scrubber</span></a>
       </div>
     </div>
     <a class="example box" href={toolHref('ai', 'cost-per-task')}>
@@ -44,11 +46,26 @@ const ai = sections[0];
     </a>
   </section>
 
+  <a class="free-band" href="/ai/free/" data-umami-event="free-band-click">
+    <span class="fb-num">{freeCount}</span>
+    <span class="fb-text"><b>ways to build with AI for $0</b><span>Free API tiers, free models and credit programs, checked against official pages. Plus what stopped being free.</span></span>
+    <span class="fb-go">Open the list →</span>
+  </a>
+
   <section class="stats" aria-label="Facts">
     <div><b>{String(liveCount).padStart(2, '0')}</b><span>{liveCount === allTools.length ? 'tools, all free' : `of ${allTools.length} tools live`}</span></div>
     <div><b>{models.length}</b><span>models priced</span></div>
     <div><b>{providers}</b><span>providers</span></div>
     <div><b>0</b><span>uploads</span></div>
+  </section>
+
+  <section class="story" aria-labelledby="story-h">
+    <h2 id="story-h">What your agent costs, in three steps</h2>
+    <div class="steps">
+      <a class="step box" href={toolHref('ai', 'cost-per-task')}><span class="step-n">1</span><b>Price one step</b><span>Tokens in, out and reasoning across {models.length} models, per request, day and month.</span><span class="open">Cost per task →</span></a>
+      <a class="step box" href={toolHref('ai', 'cache-planner')}><span class="step-n">2</span><b>Cut it with caching</b><span>See what each provider caches, where the breakpoints go and what breaks the cache.</span><span class="open">Cache planner →</span></a>
+      <a class="step box" href={toolHref('ai', 'claude-code-spend')}><span class="step-n">3</span><b>Check what you already spent</b><span>Drop your Claude Code logs and see the bill at API prices, by day and project.</span><span class="open">Claude Code spend →</span></a>
+    </div>
   </section>
 
   <div id="tools" class="cats">
@@ -85,6 +102,19 @@ const ai = sections[0];
   h1 { font-size: clamp(48px, 6.6vw, 96px); line-height: .92; letter-spacing: -0.035em; text-transform: uppercase; }
   .hot-box { display: inline-block; margin-top: 10px; padding: 2px 16px 8px; background: var(--hot); color: var(--on-hot); border: 3px solid var(--edge); box-shadow: 6px 6px 0 var(--edge); transform: rotate(-1.5deg); }
   .lede { margin-top: 26px; font-size: 18px; color: var(--dim); max-width: 520px; }
+  .who { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+  .who-row { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--radius); text-decoration: none; background: var(--ground); transition: transform .08s, box-shadow .08s; }
+  .who-row:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--edge); }
+  .who-row b { font-size: 17px; }
+  .who-row span { font-size: 15px; color: var(--dim); }
+  .story { margin-bottom: 48px; }
+  .story h2 { font-size: 30px; margin-bottom: 18px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .step { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-decoration: none; transition: transform .08s, box-shadow .08s; }
+  .step:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--edge); }
+  .step b { font: 900 22px/1.1 var(--display); }
+  .step span:not(.step-n):not(.open) { color: var(--dim); font-size: 15px; flex-grow: 1; }
+  .step-n { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--ground); display: inline-flex; align-items: center; justify-content: center; font: 700 15px var(--mono); }
   .actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
   .example { display: flex; flex-direction: column; gap: 10px; padding: 24px; text-decoration: none; box-shadow: 6px 6px 0 var(--edge); border-width: 3px; }
   .ex-head { font: 900 24px/1.1 var(--display); }
@@ -99,6 +129,14 @@ const ai = sections[0];
   .ex-times b { font: 900 22px var(--display); }
   .ex-foot { font-size: 14px; color: var(--dim); }
   .example:hover .ex-foot { color: var(--ink); }
+  .free-band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 16px 20px; margin-bottom: 24px; background: var(--cat-cost); color: var(--cat-ink); border: 3px solid var(--edge); border-radius: var(--radius); box-shadow: 5px 5px 0 var(--edge); text-decoration: none; transition: transform .08s, box-shadow .08s; }
+  .free-band:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--edge); }
+  .fb-num { font: 900 54px/1 var(--display); letter-spacing: -0.03em; }
+  .fb-text { display: flex; flex-direction: column; gap: 2px; }
+  .fb-text b { font: 900 22px/1.1 var(--display); }
+  .fb-text span { font-size: 15px; }
+  .fb-go { font-weight: 700; white-space: nowrap; }
+  @media (max-width: 640px) { .free-band { grid-template-columns: auto minmax(0, 1fr); } .fb-go { grid-column: 1 / -1; } }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); border: 2px solid var(--edge); border-radius: var(--radius); margin-bottom: 48px; }
   .stats div { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; border-right: 2px solid var(--line); }
   .stats div:last-child { border-right: 0; }
@@ -121,6 +159,7 @@ const ai = sections[0];
   a.card p { color: var(--dim); }
   .open { font-weight: 700; }
   @media (max-width: 1100px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .steps { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {
     .hero { padding-top: 28px; }
     .cards { grid-template-columns: minmax(0, 1fr); }

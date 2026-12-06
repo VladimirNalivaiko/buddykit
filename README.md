@@ -47,6 +47,12 @@ One-time setup in the Cloudflare dashboard:
 
 Every push to `main` deploys. Other branches get preview URLs.
 
+## Free AI for builders (`/ai/free/`)
+
+- Free models: from models.dev, refreshed by the daily price sync (`free` in `src/data/prices.json`; OpenRouter `:free`, NVIDIA chat models, Google $0 models).
+- Free API tiers, credit programs and "no longer free": hand-checked against official pages in `src/data/free.ts`, last check 2026-12-06. **Recheck monthly**; free tiers and programs change often. Entries whose official page was unreachable are marked "Not verified".
+- No referral links on this page.
+
 ## Analytics
 
 [Umami Cloud](https://umami.is), cookieless, loaded only on buddykit.dev (`data-domains`), respects Do Not Track. It counts page views and a few named actions (`src/lib/track.ts`): `tool-used`, `preset`, `copy`, `shared-link-open`, `logs-loaded` (file-count bucket only), `client-tab`, `provider-tab`, `import-used`, `restore-used`, `theme`, `follow-click`, `source-click`. Events never carry text, files, schemas or amounts a visitor entered.

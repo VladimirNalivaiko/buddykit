@@ -5,7 +5,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
-import { sections, toolHref } from '../data/catalog';
+import { sections, resources, toolHref } from '../data/catalog';
 
 interface Props { title: string; description: string; current?: string; og?: string; noindex?: boolean }
 const { title, description, current, og = 'default', noindex = false } = Astro.props;
@@ -53,6 +53,7 @@ const fullTitle = current ? `${title} · buddykit` : title;
 </header>
 <div class="frame">
   <nav class="side" aria-label="Tools">
+    {resources.map((r) => <a class="side-free" href={toolHref(r.section, r.slug)} aria-current={current === r.slug ? 'page' : undefined}>★ {r.name}</a>)}
     {sections.map((s) => (
       <div class="side-section">
         <div class="side-head">{s.name} tools</div>
@@ -121,6 +122,9 @@ const fullTitle = current ? `${title} · buddykit` : title;
   .side a.soon:hover { color: var(--ink); }
   .side a.soon[aria-current='page'] { color: var(--ground); }
   .side .soon small { font: 500 13px var(--mono); }
+  .side-free { display: block; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 6px; background: var(--cat-cost); color: var(--cat-ink); font-weight: 700; text-decoration: none; box-shadow: 3px 3px 0 var(--edge); }
+  .side-free:hover { transform: translate(-1px, -1px); }
+  .side-free[aria-current='page'] { background: var(--ink); color: var(--ground); }
   .side-note { margin-top: auto; border: 2px dashed var(--dim); border-radius: var(--radius); padding: 14px; font-size: 14px; line-height: 1.45; color: var(--dim); }
   .side-note a { color: var(--ink); font-weight: 700; }
   main { padding: 0 max(16px, 3vw); display: flex; flex-direction: column; }

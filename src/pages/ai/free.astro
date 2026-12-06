@@ -1,0 +1,188 @@
+---
+import Base from '../../layouts/Base.astro';
+import prices from '../../data/prices.json';
+import { tiers, credits, gone, CHECKED } from '../../data/free';
+
+const free = (prices as any).free as { provider: string; providerName: string; id: string; name: string; context: number; reasoning: boolean; tools: boolean; url: string }[];
+const total = tiers.length + free.length + credits.length;
+const ctx = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n % 1e6 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`);
+const host = (u: string) => new URL(u).hostname.replace(/^www\./, '');
+---
+<Base title="Free AI for builders" current="free" og="free" description={`${total} ways to build with AI for $0: free API tiers, free models you can call today, and credit programs for startups, students and open source. Each one checked against the official page, with the date.`}>
+  <div class="crumbs"><a href="/">AI</a> / Free</div>
+  <header class="fr-head">
+    <div>
+      <h1>Free AI for builders</h1>
+      <p>Free API tiers, models you can call for $0 today, and credit programs. Every entry links to the official page and says when we checked it. No referral links: we earn nothing from any of these.</p>
+    </div>
+    <div class="fr-count box-plain"><b>{total}</b><span>ways to build for $0</span></div>
+  </header>
+
+  <div class="fr-tools">
+    <div class="chips" role="group" aria-label="Show">
+      <button class="chip f" type="button" data-f="all" aria-pressed="true">All</button>
+      <button class="chip f" type="button" data-f="tiers" aria-pressed="false">Free API tiers · {tiers.length}</button>
+      <button class="chip f" type="button" data-f="models" aria-pressed="false">Free models · {free.length}</button>
+      <button class="chip f" type="button" data-f="credits" aria-pressed="false">Credits · {credits.length}</button>
+    </div>
+    <label class="visually-hidden" for="q">Search</label>
+    <input id="q" type="search" placeholder="Search: gemini, startup, students…" autocomplete="off">
+  </div>
+
+  <section class="block" data-block="tiers" id="tiers">
+    <h2>Free API tiers</h2>
+    <p class="sub">Call the API without paying. Limits are as the provider states them on {CHECKED}; free tiers change often, so check the link before you build on one.</p>
+    <div class="grid">
+      {tiers.map((t) => (
+        <article class="item box" data-text={`${t.provider} ${t.what} ${t.limits} ${t.notes}`.toLowerCase()}>
+          <div class="it-top"><h3>{t.provider}</h3>{t.verified ? <span class="tag tag-live">Checked {t.checked}</span> : <span class="tag tag-soon">Not verified</span>}</div>
+          <p class="what">{t.what}</p>
+          <dl>
+            <div><dt>Limits</dt><dd>{t.limits}</dd></div>
+            {t.notes && <div><dt>Catch</dt><dd>{t.notes}</dd></div>}
+          </dl>
+          <a class="src" href={t.url} rel="noopener" target="_blank">{host(t.url)} →</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="block" data-block="models" id="models">
+    <h2>Free models you can call today</h2>
+    <p class="sub">Models priced at $0 in the <a href="https://models.dev" rel="noopener" target="_blank">models.dev</a> catalog, updated every day (last change {prices.changedAt}). Free endpoints usually have tight rate limits and may log prompts; read the provider's terms.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Where</th><th scope="col" class="num">Context</th><th scope="col">Can</th></tr></thead>
+        <tbody>
+          {free.map((m) => (
+            <tr data-text={`${m.name} ${m.id} ${m.providerName}`.toLowerCase()}>
+              <th scope="row"><a href={m.url} rel="noopener" target="_blank">{m.name}</a><code>{m.id}</code></th>
+              <td>{m.providerName}</td>
+              <td class="num">{ctx(m.context)}</td>
+              <td>{[m.tools && 'tools', m.reasoning && 'reasoning'].filter(Boolean).join(', ') || '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block" data-block="credits" id="credits">
+    <h2>Credit programs</h2>
+    <p class="sub">Credits for startups, students and open-source maintainers. Most need an application; amounts are the program's own maximums.</p>
+    <div class="grid">
+      {credits.map((c) => (
+        <article class="item box" data-text={`${c.program} ${c.what} ${c.who} ${c.how}`.toLowerCase()}>
+          <div class="it-top"><h3>{c.program}</h3>{c.verified ? <span class="tag tag-live">Checked {c.checked}</span> : <span class="tag tag-soon">Not verified</span>}</div>
+          <p class="what">{c.what}</p>
+          <dl>
+            <div><dt>Who</dt><dd>{c.who}</dd></div>
+            <div><dt>How</dt><dd>{c.how}</dd></div>
+          </dl>
+          <a class="src" href={c.url} rel="noopener" target="_blank">{host(c.url)} →</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="block" data-block="gone" id="gone">
+    <h2>No longer free</h2>
+    <p class="sub">Still on many "free LLM API" lists, but not free when we checked on {CHECKED}.</p>
+    <ul class="gone">
+      {gone.map((g) => (
+        <li data-text={`${g.provider} ${g.what}`.toLowerCase()}><b>{g.provider}</b><span>{g.what}</span><a href={g.url} rel="noopener" target="_blank">{host(g.url)} →</a></li>
+      ))}
+    </ul>
+  </section>
+
+  <p class="empty-all" id="empty" hidden>Nothing matches. Try another word.</p>
+  <p class="report">Something changed or missing? <a href="https://github.com/VladimirNalivaiko/buddykit/issues/new?title=Free%20AI%3A%20" rel="noopener" target="_blank" data-umami-event="report-click" data-umami-event-tool="free">Tell us on GitHub</a>.</p>
+</Base>
+
+<script>
+  import { track, once } from '../../lib/track';
+
+  const blocks = [...document.querySelectorAll<HTMLElement>('.block')];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip.f')];
+  const q = document.getElementById('q') as HTMLInputElement;
+  let filter = 'all';
+
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const b of blocks) {
+      const on = filter === 'all' || b.dataset.block === filter;
+      let visible = 0;
+      b.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => {
+        const hit = !term || (el.dataset.text ?? '').includes(term);
+        el.hidden = !hit;
+        if (hit) visible++;
+      });
+      b.hidden = !on || visible === 0;
+      if (!b.hidden) shown++;
+    }
+    (document.getElementById('empty') as HTMLElement).hidden = shown > 0;
+  }
+  chips.forEach((c) => c.addEventListener('click', () => {
+    filter = c.dataset.f!;
+    chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+    track('free-filter', { filter });
+    apply();
+  }));
+  q.addEventListener('input', () => { once('tool-used', { tool: 'free' }); apply(); });
+  document.querySelectorAll<HTMLAnchorElement>('.src, tbody a').forEach((a) => a.addEventListener('click', () => track('free-open', { host: a.hostname })));
+</script>
+
+<style>
+  .crumbs { padding-top: 24px; font-size: 14px; color: var(--dim); }
+  .crumbs a { color: var(--dim); }
+  .fr-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; padding: 10px 0 22px; }
+  h1 { font-size: clamp(38px, 5vw, 56px); margin-bottom: 10px; }
+  .fr-head p { color: var(--dim); max-width: 70ch; }
+  .fr-count { padding: 14px 20px; display: flex; flex-direction: column; border-width: 3px; }
+  .fr-count b { font: 900 clamp(56px, 7vw, 84px)/1 var(--display); color: var(--hot); letter-spacing: -0.03em; }
+  .fr-count span { color: var(--dim); font-size: 15px; }
+  .fr-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip.f { background: var(--ground); color: var(--ink); cursor: pointer; min-height: 38px; border-color: var(--field); }
+  .chip.f[aria-pressed='true'] { background: var(--ink); color: var(--ground); border-color: var(--edge); }
+  #q { flex: 1 1 260px; max-width: 360px; font: 500 16px var(--mono); color: var(--ink); background: var(--ground); border: 2px solid var(--field); border-radius: 6px; padding: 9px 10px; }
+  .block { margin-bottom: 40px; }
+  .block[hidden] { display: none; }
+  .block h2 { font-size: 30px; margin-bottom: 6px; }
+  .sub { color: var(--dim); font-size: 15px; max-width: 80ch; margin-bottom: 16px; }
+  .sub a { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .item { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .item[hidden] { display: none; }
+  .it-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 6px 10px; }
+  .it-top h3 { flex: 1 1 180px; }
+  .it-top .tag { flex: none; }
+  .it-top h3 { font-size: 21px; }
+  .what { font-weight: 600; }
+  dl { margin: 0; display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
+  dl div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; }
+  .src { font-size: 14px; font-weight: 700; }
+  .table-wrap { overflow-x: auto; border: 2px solid var(--edge); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  thead th { text-align: left; font-size: 13px; color: var(--dim); padding: 10px 12px; border-bottom: 2px solid var(--edge); }
+  tbody th, tbody td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  tbody tr[hidden] { display: none; }
+  tbody th { text-align: left; font-weight: 600; }
+  tbody th code { display: block; font: 500 12.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+  .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  .gone { list-style: none; margin: 0; padding: 0; border: 2px dashed var(--line); border-radius: var(--radius); }
+  .gone li { display: grid; grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) auto; gap: 6px 16px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .gone li:last-child { border-bottom: 0; }
+  .gone li[hidden] { display: none; }
+  .gone span { color: var(--dim); }
+  .gone a { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  @media (max-width: 700px) { .gone li { grid-template-columns: minmax(0, 1fr); } }
+  .empty-all { color: var(--dim); }
+  .report { color: var(--dim); font-size: 14px; }
+  .report a { color: var(--ink); font-weight: 700; }
+  @media (max-width: 700px) { .fr-head { grid-template-columns: minmax(0, 1fr); } }
+</style>

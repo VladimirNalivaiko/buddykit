@@ -44,6 +44,7 @@ cards.update({
  'claude-code-spend': tool_card('your files stay local', 'Logs &amp; privacy', CYAN, 'What did Claude<br>Code really', 'cost?', ['by day', 'by project', 'by model', 'cache saved'], 86),
  'cache-planner': tool_card('Anthropic · OpenAI · Gemini · DeepSeek', 'Cost &amp; tokens', YELLOW, 'Stop paying twice<br>for the same', 'prompt.', ['breakpoints', 'TTL', 'cache breakers', '$/month'], 80),
  'mcp-config': tool_card('one form, five clients', 'Schemas &amp; configs', LILAC, 'One MCP server.<br>Five', 'configs.', ['Claude Code', 'Claude Desktop', 'Cursor', 'VS Code', 'Codex'], 92),
+ 'free': tool_card('checked against official pages', 'Free AI for builders', YELLOW, 'Build with AI<br>for', '$0.', ['free API tiers', 'free models', 'credit programs'], 104),
  'strict-schema': tool_card('OpenAI · Anthropic · Gemini', 'Schemas &amp; configs', LILAC, 'Will strict mode<br>accept your', 'schema?', ['errors', 'ignored keywords', 'auto-fix'], 84),
 })
 out = repo / 'public/og'; out.mkdir(parents=True, exist_ok=True)

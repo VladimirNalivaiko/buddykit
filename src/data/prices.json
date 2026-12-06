@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-05",
+ "changedAt": "2026-12-06",
  "models": [
   {
    "provider": "anthropic",
@@ -1129,6 +1129,294 @@
    "batch": null,
    "tiers": [],
    "fast": null
+  }
+ ],
+ "free": [
+  {
+   "provider": "google",
+   "providerName": "Google",
+   "id": "gemma-4-26b-a4b-it",
+   "name": "Gemma 4 26B A4B IT",
+   "context": 262144,
+   "released": "2026-04-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://ai.google.dev/gemini-api/docs/models"
+  },
+  {
+   "provider": "google",
+   "providerName": "Google",
+   "id": "gemma-4-31b-it",
+   "name": "Gemma 4 31B IT",
+   "context": 262144,
+   "released": "2026-04-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://ai.google.dev/gemini-api/docs/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "thinkingmachines/inkling-2-small",
+   "name": "Inkling 2 Small",
+   "context": 1048576,
+   "released": "2026-11-05",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "moonshotai/kimi-k3.1-pro",
+   "name": "Kimi K3.1 Pro",
+   "context": 1048576,
+   "released": "2026-10-23",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "nvidia/nemotron-3.5-bolt-e4b",
+   "name": "Nemotron 3.5 Bolt E4B",
+   "context": 65536,
+   "released": "2026-10-23",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "minimaxai/minimax-m3.1-flash",
+   "name": "MiniMax-M3.1-Flash",
+   "context": 262144,
+   "released": "2026-10-19",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "name": "Nemotron 3.5 Super VL 120B A12B",
+   "context": 1048576,
+   "released": "2026-10-15",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "mistralai/mistral-large-4-1t-a52b",
+   "name": "Mistral Large 4",
+   "context": 262144,
+   "released": "2026-10-05",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "stepfun-ai/step-5-preview",
+   "name": "Step 5 Preview",
+   "context": 1048576,
+   "released": "2026-09-16",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "z-ai/glm-5.3-flash",
+   "name": "GLM-5.3-Flash",
+   "context": 1000000,
+   "released": "2026-08-26",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "nvidia/nemotron-3.5-lightning-30b-a3b",
+   "name": "Nemotron 3.5 Lightning 30B A3B",
+   "context": 262144,
+   "released": "2026-08-11",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "poolside/laguna-xs-2.1",
+   "name": "Laguna XS 2.1",
+   "context": 262144,
+   "released": "2026-07-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "nvidia/nemotron-3-ultra-550b-a55b",
+   "name": "Nemotron 3 Ultra 550B A55B",
+   "context": 1000000,
+   "released": "2026-06-04",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
+   "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+   "name": "Nemotron 3 Nano Omni",
+   "context": 256000,
+   "released": "2026-04-28",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "recursive/flint-v1.1:free",
+   "name": "Flint 1.1 (free)",
+   "context": 262144,
+   "released": "2026-12-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/recursive/flint-v1.1:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "scaledown/toolcall:free",
+   "name": "Toolcall (free)",
+   "context": 1000000,
+   "released": "2026-12-01",
+   "reasoning": false,
+   "tools": true,
+   "url": "https://openrouter.ai/scaledown/toolcall:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "baidu/ernie-5.5-flash-preview:free",
+   "name": "ERNIE-5.5-Flash-Preview (free)",
+   "context": 1024000,
+   "released": "2026-11-10",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/baidu/ernie-5.5-flash-preview:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "liquid/lfm-3-1.7b:free",
+   "name": "LFM3-1.7B (free)",
+   "context": 262144,
+   "released": "2026-11-06",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/liquid/lfm-3-1.7b:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "particle-ai/particle-1:free",
+   "name": "Particle-1 (free)",
+   "context": 1048576,
+   "released": "2026-10-28",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/particle-ai/particle-1:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "nvidia/nemotron-3.5-super-vl:free",
+   "name": "Nemotron 3.5 Super VL (free)",
+   "context": 1000000,
+   "released": "2026-10-15",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "nvidia/nemotron-3.5-lightning:free",
+   "name": "Nemotron 3.5 Lightning (free)",
+   "context": 1000000,
+   "released": "2026-08-11",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/nvidia/nemotron-3.5-lightning:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "name": "Nemotron 3 Ultra (free)",
+   "context": 1000000,
+   "released": "2026-06-04",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+   "name": "Nemotron 3 Nano Omni (free)",
+   "context": 256000,
+   "released": "2026-04-28",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "google/gemma-4-26b-a4b-it:free",
+   "name": "Gemma 4 26B A4B  (free)",
+   "context": 262144,
+   "released": "2026-04-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/google/gemma-4-26b-a4b-it:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "google/gemma-4-31b-it:free",
+   "name": "Gemma 4 31B (free)",
+   "context": 262144,
+   "released": "2026-04-02",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/google/gemma-4-31b-it:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "openrouter/free",
+   "name": "Free Models Router",
+   "context": 200000,
+   "released": "2026-02-01",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/openrouter/free"
   }
  ]
 }
