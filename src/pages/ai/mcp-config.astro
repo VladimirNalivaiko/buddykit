@@ -51,6 +51,7 @@ weather-mcp-server</textarea></div>
 
 <script>
   import { build, nameIssues, parseImport, type Server, type Output } from '../../lib/mcp';
+  import { track, once, trackUse } from '../../lib/track';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const val = (id: string) => $<HTMLInputElement>(id).value.trim();
@@ -84,10 +85,11 @@ weather-mcp-server</textarea></div>
       </div>`).join('') + `<ul class="notes">${o.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` + (o.verified ? '' : '<p class="unverified">Format checked indirectly, see the notes above.</p>');
   }
 
-  $('tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (b) { active = b.dataset.id!; render(); } });
+  $('tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (b) { active = b.dataset.id!; track('client-tab', { tool: 'mcp-config', client: active }); render(); } });
   $('panel').addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.copy'); if (!b) return;
     const o = outputs.find((x) => x.id === active)!; const f = o.files[Number(b.dataset.i)];
+    track('copy', { tool: 'mcp-config', client: active, file: f.label });
     try { await navigator.clipboard.writeText(f.body); $('status').textContent = `${f.label} copied.`; } catch { $('status').textContent = 'Copy failed. Select and copy by hand.'; }
     setTimeout(() => ($('status').textContent = ''), 2500);
   });
@@ -108,8 +110,10 @@ weather-mcp-server</textarea></div>
       $<HTMLInputElement>('bearer').checked = r.authScheme === 'bearer';
     }
     $('imp-msg').textContent = `Loaded "${r.name}".`;
+    track('import-used', { tool: 'mcp-config', kind: r.kind ?? 'stdio' });
     render();
   });
+  trackUse('mcp-config', $('form'));
   render();
 </script>
 

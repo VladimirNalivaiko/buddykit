@@ -47,6 +47,12 @@ One-time setup in the Cloudflare dashboard:
 
 Every push to `main` deploys. Other branches get preview URLs.
 
+## Analytics
+
+[Umami Cloud](https://umami.is), cookieless, loaded only on buddykit.dev (`data-domains`), respects Do Not Track. It counts page views and a few named actions (`src/lib/track.ts`): `tool-used`, `preset`, `copy`, `shared-link-open`, `logs-loaded` (file-count bucket only), `client-tab`, `provider-tab`, `import-used`, `restore-used`, `theme`, `follow-click`, `source-click`. Events never carry text, files, schemas or amounts a visitor entered.
+
+Cloudflare's zone analytics counts every request, bots included, so it is not a visitor count.
+
 ## Layout
 
 - `src/data/catalog.ts`: sections → categories → tools. A new section (for example markets) adds an entry here and a folder under `src/pages/<section>/`.

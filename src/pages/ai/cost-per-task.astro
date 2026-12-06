@@ -5,11 +5,11 @@ import { DAYS_PER_MONTH } from '../../lib/cost';
 
 const payload = JSON.stringify(prices).replace(/</g, '\\u003c');
 const presets = [
-  { id: 'chat', name: 'Chat reply', v: { in: 1500, out: 400, r: 0, c: 0, d: 5000 } },
-  { id: 'agent', name: 'Agent step', v: { in: 6000, out: 800, r: 1500, c: 60, d: 2000 } },
-  { id: 'rag', name: 'RAG answer', v: { in: 12000, out: 600, r: 0, c: 30, d: 3000 } },
-  { id: 'doc', name: 'Long document', v: { in: 150000, out: 2000, r: 0, c: 0, d: 200 } },
-  { id: 'coding', name: 'Coding agent turn', v: { in: 40000, out: 1500, r: 4000, c: 85, d: 1000 } },
+  { id: 'chat', name: 'Chat reply', v: { in: 1500, out: 400, r: 0, c: 0, d: 5000, w: false } },
+  { id: 'agent', name: 'Agent step', v: { in: 6000, out: 800, r: 1500, c: 60, d: 2000, w: true } },
+  { id: 'rag', name: 'RAG answer', v: { in: 12000, out: 600, r: 0, c: 30, d: 3000, w: false } },
+  { id: 'doc', name: 'Long document', v: { in: 150000, out: 2000, r: 0, c: 0, d: 200, w: false } },
+  { id: 'coding', name: 'Coding agent turn', v: { in: 40000, out: 1500, r: 4000, c: 85, d: 1000, w: true } },
 ];
 ---
 <Base title="Cost per task" current="cost-per-task" og="cost-per-task" description="What one LLM request costs across Claude, GPT, Gemini, Grok, DeepSeek and Mistral: input, output, reasoning and cached tokens, per request, day and month.">
@@ -45,6 +45,7 @@ const presets = [
         <label for="f-d">Requests per day</label>
         <input id="f-d" name="d" type="number" inputmode="numeric" min="0" step="100" value="2000">
       </div>
+      <label class="check" for="f-w"><input id="f-w" name="w" type="checkbox" checked> Agent loop: write the new input to cache for the next turn (billed as a cache write)</label>
       <label class="check" for="f-b"><input id="f-b" name="b" type="checkbox"> Batch API (50% off at Anthropic, OpenAI, Google)</label>
       <div class="row-btns">
         <button class="btn btn-quiet" type="button" id="reset">Reset</button>
@@ -86,7 +87,7 @@ const presets = [
       <li>Per request = (uncached input × input price + cached input × cache-read price + output × output price + reasoning × reasoning price) ÷ 1,000,000. Prices are USD per million tokens.</li>
       <li>Reasoning tokens use the model's reasoning price if it has one, otherwise the output price.</li>
       <li>Long-context pricing applies when the input passes the model's threshold (marked in the table).</li>
-      <li>Cache writes are not counted. Anthropic charges extra when a prompt is first written to cache; at high hit rates that cost is small.</li>
+      <li>With "Agent loop" on, the uncached input is written to cache so the next turn can read it, and is billed at the cache-write price where a provider charges one (Anthropic: 1.25× input for 5-minute writes; newer OpenAI models also charge). Providers without a write price bill it as normal input. Off: the uncached input is plain input, as in a one-off request with a cached shared prefix.</li>
       <li>Batch applies a flat 50% discount where the provider has a batch API. Month = {DAYS_PER_MONTH} days.</li>
       <li>Everything runs in this tab. Nothing you type is sent anywhere.</li>
     </ul>
@@ -99,23 +100,25 @@ const presets = [
 
 <script>
   import { cost, defaultIds, money, type Model, type Task } from '../../lib/cost';
+  import { track, once, trackUse } from '../../lib/track';
 
   const data = JSON.parse(document.getElementById('prices-data')!.textContent!) as { models: Model[] };
   const models = data.models;
   const byId = new Map(models.map((m) => [m.id, m]));
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const f = { in: $<HTMLInputElement>('f-in'), out: $<HTMLInputElement>('f-out'), r: $<HTMLInputElement>('f-r'), c: $<HTMLInputElement>('f-c'), d: $<HTMLInputElement>('f-d'), b: $<HTMLInputElement>('f-b') };
-  const DEFAULT = { in: 6000, out: 800, r: 1500, c: 60, d: 2000, b: false };
+  const f = { in: $<HTMLInputElement>('f-in'), out: $<HTMLInputElement>('f-out'), r: $<HTMLInputElement>('f-r'), c: $<HTMLInputElement>('f-c'), d: $<HTMLInputElement>('f-d'), b: $<HTMLInputElement>('f-b'), w: $<HTMLInputElement>('f-w') };
+  const DEFAULT = { in: 6000, out: 800, r: 1500, c: 60, d: 2000, b: false, w: true };
   let picked = new Set<string>(defaultIds(models));
 
   const n = (el: HTMLInputElement) => { const v = Number(el.value); return Number.isFinite(v) && v > 0 ? v : 0; };
-  const task = (): Task => ({ input: n(f.in), output: n(f.out), reasoning: n(f.r), cached: n(f.c), perDay: n(f.d), batch: f.b.checked });
+  const task = (): Task => ({ input: n(f.in), output: n(f.out), reasoning: n(f.r), cached: n(f.c), perDay: n(f.d), batch: f.b.checked, writeNew: f.w.checked });
 
   // URL keeps the state so a result can be shared in a post.
   function readUrl() {
     const q = new URLSearchParams(location.search);
     for (const k of ['in', 'out', 'r', 'c', 'd'] as const) { const v = q.get(k); if (v !== null && /^\d+$/.test(v)) f[k].value = v; }
     if (q.get('b') === '1') f.b.checked = true;
+    if (q.get('w') === '0') f.w.checked = false;
     const m = q.get('m');
     if (m) { const ids = m.split(',').filter((id) => byId.has(id)); if (ids.length) picked = new Set(ids); }
   }
@@ -123,6 +126,7 @@ const presets = [
     const t = task();
     const q = new URLSearchParams({ in: String(t.input), out: String(t.output), r: String(t.reasoning), c: String(t.cached), d: String(t.perDay) });
     if (t.batch) q.set('b', '1');
+    if (!t.writeNew) q.set('w', '0');
     const def = defaultIds(models);
     const same = def.length === picked.size && def.every((id) => picked.has(id));
     if (!same) q.set('m', [...picked].join(','));
@@ -175,7 +179,8 @@ const presets = [
     $('pick-total').textContent = String(models.length);
   }
 
-  function setValues(v: { in: number; out: number; r: number; c: number; d: number; b?: boolean }) {
+  function setValues(v: { in: number; out: number; r: number; c: number; d: number; b?: boolean; w?: boolean }) {
+    if (v.w !== undefined) f.w.checked = v.w;
     f.in.value = String(v.in); f.out.value = String(v.out); f.r.value = String(v.r); f.c.value = String(v.c); f.d.value = String(v.d);
     if (v.b !== undefined) f.b.checked = v.b;
     render();
@@ -187,10 +192,11 @@ const presets = [
   }
 
   $('controls').addEventListener('input', () => render());
-  document.querySelectorAll<HTMLButtonElement>('.preset').forEach((b) => b.addEventListener('click', () => setValues(JSON.parse(b.dataset.preset!))));
+  document.querySelectorAll<HTMLButtonElement>('.preset').forEach((b) => b.addEventListener('click', () => { track('preset', { tool: 'cost-per-task', preset: b.textContent ?? '' }); once('tool-used', { tool: 'cost-per-task' }); setValues(JSON.parse(b.dataset.preset!)); }));
   $('reset').addEventListener('click', () => { picked = new Set(defaultIds(models)); renderPicker(); setValues(DEFAULT); });
-  $('copy-link').addEventListener('click', () => copy(location.href, 'Link copied.'));
+  $('copy-link').addEventListener('click', () => { track('copy', { tool: 'cost-per-task', what: 'link' }); void copy(location.href, 'Link copied.'); });
   $('copy-table').addEventListener('click', () => {
+    track('copy', { tool: 'cost-per-task', what: 'table' });
     const t = task();
     const head = `Cost per task: ${t.input} in (${t.cached}% cached), ${t.output} out, ${t.reasoning} reasoning, ${t.perDay}/day${t.batch ? ', batch' : ''}`;
     const lines = lastRows.map((r) => `| ${r.m.name} | ${money(r.perRequest)} | ${money(r.perDay)} | ${money(r.perMonth)} |`);
@@ -212,6 +218,9 @@ const presets = [
   const watch = new IntersectionObserver(([e]) => sticky.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0));
   watch.observe($('best'));
 
+  // Someone opened a link with a calculation in it: the best proxy for sharing we have.
+  if (new URLSearchParams(location.search).has('in')) track('shared-link-open', { tool: 'cost-per-task' });
+  trackUse('cost-per-task');
   readUrl();
   renderPicker();
   render(false);

@@ -6,7 +6,8 @@ export interface Model {
   reasoning: number | null; batch: number | null; tiers: Tier[];
   fast?: { input: number; output: number; cacheRead: number | null; cacheWrite: number | null } | null;
 }
-export interface Task { input: number; output: number; reasoning: number; cached: number; perDay: number; batch: boolean }
+// writeNew: agent loops write each turn's new input to cache so the next turn can read it.
+export interface Task { input: number; output: number; reasoning: number; cached: number; perDay: number; batch: boolean; writeNew?: boolean }
 export interface Cost { perRequest: number; perDay: number; perMonth: number; notes: string[]; tooLong: boolean }
 
 export const DAYS_PER_MONTH = 30;
@@ -39,8 +40,13 @@ export function cost(m: Model, t: Task): Cost {
   let cachedTokens = t.input * share;
   if (cachedTokens > 0 && pcache == null) { notes.push('no cache price, billed as input'); cachedTokens = 0; }
   const fresh = t.input - cachedTokens;
+  // Cache writes: providers that charge for them (Anthropic 5-minute writes 1.25× input, newer OpenAI models)
+  // list a cache_write price; the others write at the normal input price.
+  const writes = t.writeNew && pcache != null;
+  const pwrite = writes ? (m.cacheWrite ?? pin) : pin;
+  if (writes && m.cacheWrite != null && m.cacheWrite > pin) notes.push(`cache writes at ${(m.cacheWrite / m.input).toFixed(2).replace(/\.?0+$/, '')}× input`);
 
-  let usd = (fresh * pin + cachedTokens * (pcache ?? 0) + t.output * pout + t.reasoning * preason) / 1e6;
+  let usd = (fresh * pwrite + cachedTokens * (pcache ?? 0) + t.output * pout + t.reasoning * preason) / 1e6;
   if (t.batch) {
     if (m.batch) usd *= 1 - m.batch;
     else notes.push('no batch discount');

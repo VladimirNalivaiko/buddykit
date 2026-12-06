@@ -48,6 +48,7 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { check, type Provider, type Report } from '../../lib/schema';
+  import { track, once, trackUse } from '../../lib/track';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -104,12 +105,14 @@ import Base from '../../layouts/Base.astro';
 
   $('schema').addEventListener('input', render);
   $('example').addEventListener('click', () => { $<HTMLTextAreaElement>('schema').value = EXAMPLE; render(); });
-  $('tabs').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (t) { active = t.dataset.p as Provider; detail(); } });
+  $('tabs').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.tab'); if (t) { active = t.dataset.p as Provider; track('provider-tab', { tool: 'strict-schema', provider: active }); detail(); } });
   $('verdicts').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.verdict'); if (t) { active = t.dataset.p as Provider; detail(); $('tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   $('copy').addEventListener('click', async () => {
+    track('copy', { tool: 'strict-schema', provider: active });
     try { await navigator.clipboard.writeText($('fixed').textContent ?? ''); $('status').textContent = 'Fixed schema copied.'; } catch { $('status').textContent = 'Copy failed. Select and copy by hand.'; }
     setTimeout(() => ($('status').textContent = ''), 2500);
   });
+  trackUse('strict-schema');
   $<HTMLTextAreaElement>('schema').value = EXAMPLE;
   render();
 </script>

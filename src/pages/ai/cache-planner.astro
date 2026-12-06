@@ -83,6 +83,7 @@ const providers = [
 
 <script>
   import { plan, lint, estimate, type Mode } from '../../lib/cache';
+  import { track, once, trackUse } from '../../lib/track';
   import { money, type Model } from '../../lib/cost';
 
   const models = JSON.parse(document.getElementById('cp-data')!.textContent!) as Model[];
@@ -162,6 +163,8 @@ const providers = [
       : '<h3>No cache breakers found</h3><p>No dates, times, IDs or template variables in the system prompt.</p>';
   }
 
+  trackUse('cache-planner');
+  document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => track('mode', { tool: 'cache-planner', mode: (r as HTMLInputElement).value })));
   $<HTMLTextAreaElement>('sys').value = SYS;
   $<HTMLTextAreaElement>('tools').value = TOOLS;
   $('form').addEventListener('input', render);

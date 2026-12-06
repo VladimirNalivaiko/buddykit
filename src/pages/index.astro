@@ -5,7 +5,7 @@ import prices from '../data/prices.json';
 import { cost, defaultIds, money, type Model } from '../lib/cost';
 
 const models = prices.models as Model[];
-const step = { input: 6000, output: 800, reasoning: 1500, cached: 60, perDay: 2000, batch: false };
+const step = { input: 6000, output: 800, reasoning: 1500, cached: 60, perDay: 2000, batch: false, writeNew: true };
 const picked = defaultIds(models).map((id) => models.find((m) => m.id === id)!).filter(Boolean);
 const ranked = picked.map((m) => ({ m, c: cost(m, step) })).sort((a, b) => a.c.perMonth - b.c.perMonth);
 const low = ranked[0];
@@ -14,7 +14,7 @@ const times = Math.round(high.c.perMonth / low.c.perMonth);
 const providers = new Set(models.map((m) => m.provider)).size;
 const ai = sections[0];
 ---
-<Base title="buddykit: small tools for people who build agents" description="Browser tools for AI engineers: cost per task across models, with more coming. Nothing you paste leaves your device.">
+<Base title="buddykit: small tools for people who build agents" description="Free browser tools for people who build AI agents: cost per task, prompt caching, strict schemas, MCP configs, secret scrubbing and Claude Code spend. Nothing you paste leaves your device.">
   <section class="hero">
     <div class="hero-text">
       <h1>Small tools<br>for agent<br><span class="hot-box">builders.</span></h1>
@@ -26,7 +26,7 @@ const ai = sections[0];
     </div>
     <a class="example box" href={toolHref('ai', 'cost-per-task')}>
       <div class="ex-head">One agent step, 2,000 runs a day</div>
-      <div class="ex-sub">6k tokens in (60% cached), 800 out, 1.5k reasoning</div>
+      <div class="ex-sub">6k tokens in (60% read from cache, the rest written to it), 800 out, 1.5k reasoning</div>
       <div class="ex-rows">
         <div class="ex-row">
           <span class="ex-label">Cheapest</span>

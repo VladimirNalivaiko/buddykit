@@ -23,6 +23,8 @@ const fullTitle = current ? `${title} · buddykit` : title;
 <link rel="canonical" href={canonical}>
 {noindex && <meta name="robots" content="noindex">}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Umami: cookieless visit and action counts. data-domains keeps local and preview builds out of the stats. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="7883c4a3-da61-4129-8aa1-52e215c8608d" data-domains="buddykit.dev" data-do-not-track="true"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content={fullTitle}>
 <meta property="og:description" content={description}>
@@ -46,7 +48,7 @@ const fullTitle = current ? `${title} · buddykit` : title;
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
       <span id="theme-label">Theme</span>
     </button>
-    <a class="btn" href="https://x.com/dyorbuddy" rel="me noopener" target="_blank">@dyorbuddy</a>
+    <a class="btn" href="https://x.com/dyorbuddy" rel="me noopener" target="_blank" data-umami-event="follow-click" data-umami-event-where="header">@dyorbuddy</a>
   </div>
 </header>
 <div class="frame">
@@ -68,13 +70,13 @@ const fullTitle = current ? `${title} · buddykit` : title;
         ))}
       </div>
     ))}
-    <div class="side-note">New tools drop on X first. <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank">Follow @dyorbuddy</a></div>
+    <div class="side-note">New tools drop on X first. <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank" data-umami-event="follow-click" data-umami-event-where="sidebar">Follow @dyorbuddy</a></div>
   </nav>
   <main id="main">
     <slot />
     <footer class="foot">
-      <span>Built by <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank">@dyorbuddy</a>. Follow for new tools.</span>
-      <span>No cookies, no accounts, no ads. <a href="https://github.com/VladimirNalivaiko/buddykit" rel="noopener" target="_blank">Source on GitHub</a></span>
+      <span>Built by <a href="https://x.com/dyorbuddy" rel="noopener" target="_blank" data-umami-event="follow-click" data-umami-event-where="footer">@dyorbuddy</a>. Follow for new tools.</span>
+      <span>No cookies, no accounts, no ads. Anonymous visit counts only; nothing you type or paste is sent. <a href="https://github.com/VladimirNalivaiko/buddykit" rel="noopener" target="_blank" data-umami-event="source-click">Source on GitHub</a></span>
     </footer>
   </main>
 </div>
@@ -89,6 +91,7 @@ const fullTitle = current ? `${title} · buddykit` : title;
     const next = current() === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
     try { localStorage.setItem('theme', next); } catch {}
+    try { (window as any).umami?.track?.('theme', { to: next }); } catch {}
     paint();
   });
   media.addEventListener('change', paint);

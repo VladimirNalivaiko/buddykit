@@ -25,7 +25,7 @@ const live = sections[0].categories.flatMap((c) => c.tools.filter((t) => t.statu
     <div class="notify box">
       <h2>Not built yet.</h2>
       <p>New tools are announced on X the day they ship. Follow to get this one first.</p>
-      <a class="btn" href="https://x.com/dyorbuddy" rel="noopener" target="_blank">Follow @dyorbuddy on X</a>
+      <a class="btn" href="https://x.com/dyorbuddy" rel="noopener" target="_blank" data-umami-event="follow-click" data-umami-event-where="soon-page">Follow @dyorbuddy on X</a>
     </div>
     {live.length > 0 && (
       <div class="meanwhile">

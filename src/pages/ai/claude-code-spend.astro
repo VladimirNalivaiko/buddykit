@@ -68,6 +68,7 @@ const payload = JSON.stringify(anthropic).replace(/</g, '\\u003c');
 
 <script>
   import { parseLines, price, group, shortPath, tokens, type Usage, type Priced } from '../../lib/ccspend';
+  import { track, once, trackUse } from '../../lib/track';
   import { money } from '../../lib/cost';
   import type { Model } from '../../lib/cost';
 
@@ -139,6 +140,10 @@ const payload = JSON.stringify(anthropic).replace(/</g, '\\u003c');
     status.textContent = `${jsonl.length} files, ${lines.toLocaleString('en-US')} log lines, ${map.size.toLocaleString('en-US')} unique responses.`;
     if (!map.size) { status.textContent += ' No Claude responses found in them.'; return; }
     render([...map.values()], false);
+    // Only a size bucket, never names, paths or amounts.
+    const n = jsonl.length;
+    track('logs-loaded', { tool: 'claude-code-spend', files: n === 1 ? '1' : n <= 10 ? '2-10' : n <= 100 ? '11-100' : '100+' });
+    once('tool-used', { tool: 'claude-code-spend' });
   }
 
   const pick = (e: Event) => { const t = e.target as HTMLInputElement; if (t.files) void load([...t.files]); };
