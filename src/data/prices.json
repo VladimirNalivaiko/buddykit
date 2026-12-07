@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-06",
+ "changedAt": "2026-12-07",
  "models": [
   {
    "provider": "anthropic",
@@ -1311,28 +1311,6 @@
   {
    "provider": "openrouter",
    "providerName": "OpenRouter",
-   "id": "baidu/ernie-5.5-flash-preview:free",
-   "name": "ERNIE-5.5-Flash-Preview (free)",
-   "context": 1024000,
-   "released": "2026-11-10",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://openrouter.ai/baidu/ernie-5.5-flash-preview:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
-   "id": "liquid/lfm-3-1.7b:free",
-   "name": "LFM3-1.7B (free)",
-   "context": 262144,
-   "released": "2026-11-06",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://openrouter.ai/liquid/lfm-3-1.7b:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
    "id": "particle-ai/particle-1:free",
    "name": "Particle-1 (free)",
    "context": 1048576,
@@ -1340,6 +1318,17 @@
    "reasoning": true,
    "tools": true,
    "url": "https://openrouter.ai/particle-ai/particle-1:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "liquid/lfm-3-1.7b:free",
+   "name": "LFM3-1.7B (free)",
+   "context": 262144,
+   "released": "2026-10-27",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/liquid/lfm-3-1.7b:free"
   },
   {
    "provider": "openrouter",
