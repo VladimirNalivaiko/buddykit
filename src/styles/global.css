@@ -57,3 +57,10 @@ code, kbd, pre { font-family: var(--mono); }
 .glyph.fill-cost { color: #FFD84A; } .glyph.fill-schemas { color: #B58CFF; } .glyph.fill-logs { color: #5EE6F0; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Pixel pointer on anything clickable: own drawing in the hot pink, hard shadow like .box. */
+a, button, summary, label, select, .btn, [role='tab'], input[type='checkbox'], input[type='radio'], input[type='range'], input[type='file'] {
+  cursor: url('/cursor.svg') 1 1, pointer;
+}
+:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
