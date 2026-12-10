@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-09",
+ "changedAt": "2026-12-10",
  "models": [
   {
    "provider": "anthropic",
@@ -1157,6 +1157,17 @@
   {
    "provider": "nvidia",
    "providerName": "Nvidia",
+   "id": "thinkingmachines/inkling-2-mini",
+   "name": "Inkling 2 Mini",
+   "context": 1048576,
+   "released": "2026-11-20",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
    "id": "thinkingmachines/inkling-2-small",
    "name": "Inkling 2 Small",
    "context": 1048576,
@@ -1318,17 +1329,6 @@
    "reasoning": false,
    "tools": true,
    "url": "https://openrouter.ai/scaledown/toolcall:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
-   "id": "particle-ai/particle-1:free",
-   "name": "Particle-1 (free)",
-   "context": 1048576,
-   "released": "2026-10-28",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://openrouter.ai/particle-ai/particle-1:free"
   },
   {
    "provider": "openrouter",
