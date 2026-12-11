@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-10",
+ "changedAt": "2026-12-11",
  "models": [
   {
    "provider": "anthropic",
@@ -261,6 +261,35 @@
    "batch": 0.5,
    "tiers": [],
    "fast": null
+  },
+  {
+   "provider": "openai",
+   "providerName": "OpenAI",
+   "id": "gpt-6.3-astra",
+   "name": "GPT-6.3 Astra",
+   "family": "gpt-astra",
+   "released": "2026-12-11",
+   "context": 1050000,
+   "input": 8,
+   "output": 40,
+   "cacheRead": 0.4,
+   "cacheWrite": 10,
+   "reasoning": null,
+   "batch": 0.5,
+   "tiers": [
+    {
+     "above": 272000,
+     "input": 16,
+     "output": 60,
+     "cacheRead": 0.8
+    }
+   ],
+   "fast": {
+    "input": 16,
+    "output": 80,
+    "cacheRead": 0.8,
+    "cacheWrite": 20
+   }
   },
   {
    "provider": "openai",
