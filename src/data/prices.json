@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-11",
+ "changedAt": "2026-12-14",
  "models": [
   {
    "provider": "anthropic",
@@ -1044,9 +1044,9 @@
    "provider": "deepseek",
    "providerName": "DeepSeek",
    "id": "deepseek-flash",
-   "name": "DeepSeek V4.1 Flash 1017",
+   "name": "DeepSeek V4.1 Flash 1214",
    "family": "deepseek-flash",
-   "released": "2026-10-17",
+   "released": "2026-12-14",
    "context": 1048576,
    "input": 0.15,
    "output": 0.6,
@@ -1380,6 +1380,17 @@
    "reasoning": true,
    "tools": true,
    "url": "https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "z-ai/glm-5.3:free",
+   "name": "GLM 5.3 (free)",
+   "context": 1048576,
+   "released": "2026-08-14",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/z-ai/glm-5.3:free"
   },
   {
    "provider": "openrouter",
