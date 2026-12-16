@@ -1340,17 +1340,6 @@
   {
    "provider": "openrouter",
    "providerName": "OpenRouter",
-   "id": "meta/muse-ember-1.1:free",
-   "name": "Muse Ember 1.1 (free)",
-   "context": 1048576,
-   "released": "2026-12-08",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://openrouter.ai/meta/muse-ember-1.1:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
    "id": "recursive/flint-v1.1:free",
    "name": "Flint 1.1 (free)",
    "context": 262144,
