@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-14",
+ "changedAt": "2026-12-16",
  "models": [
   {
    "provider": "anthropic",
@@ -1186,6 +1186,17 @@
   {
    "provider": "nvidia",
    "providerName": "Nvidia",
+   "id": "qwen/qwen4-35b-a3b",
+   "name": "Qwen4 35B-A3B",
+   "context": 1048576,
+   "released": "2026-12-04",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "nvidia",
+   "providerName": "Nvidia",
    "id": "thinkingmachines/inkling-2-mini",
    "name": "Inkling 2 Mini",
    "context": 1048576,
@@ -1245,17 +1256,6 @@
    "name": "Nemotron 3.5 Super VL 120B A12B",
    "context": 1048576,
    "released": "2026-10-15",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://build.nvidia.com/models"
-  },
-  {
-   "provider": "nvidia",
-   "providerName": "Nvidia",
-   "id": "mistralai/mistral-large-4-1t-a52b",
-   "name": "Mistral Large 4",
-   "context": 262144,
-   "released": "2026-10-05",
    "reasoning": true,
    "tools": true,
    "url": "https://build.nvidia.com/models"
@@ -1325,6 +1325,17 @@
    "reasoning": true,
    "tools": true,
    "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "scaledown/toolcall-fast:free",
+   "name": "Toolcall Fast (free)",
+   "context": 100000,
+   "released": "2026-12-15",
+   "reasoning": false,
+   "tools": true,
+   "url": "https://openrouter.ai/scaledown/toolcall-fast:free"
   },
   {
    "provider": "openrouter",
