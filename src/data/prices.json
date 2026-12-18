@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-16",
+ "changedAt": "2026-12-18",
  "models": [
   {
    "provider": "anthropic",
@@ -1070,6 +1070,40 @@
    "cacheRead": 0.022,
    "cacheWrite": null,
    "reasoning": 1.98,
+   "batch": null,
+   "tiers": [],
+   "fast": null
+  },
+  {
+   "provider": "mistral",
+   "providerName": "Mistral",
+   "id": "mistral-5-flash",
+   "name": "Mistral 5 Flash",
+   "family": "mistral-flash",
+   "released": "2026-12-17",
+   "context": 1048576,
+   "input": 0.21,
+   "output": 0.6,
+   "cacheRead": 0.025,
+   "cacheWrite": null,
+   "reasoning": null,
+   "batch": null,
+   "tiers": [],
+   "fast": null
+  },
+  {
+   "provider": "mistral",
+   "providerName": "Mistral",
+   "id": "mistral-5-nano",
+   "name": "Mistral 5 Nano",
+   "family": "mistral-nano",
+   "released": "2026-12-17",
+   "context": 1048576,
+   "input": 0.105,
+   "output": 0.3,
+   "cacheRead": 0.0125,
+   "cacheWrite": null,
+   "reasoning": null,
    "batch": null,
    "tiers": [],
    "fast": null
