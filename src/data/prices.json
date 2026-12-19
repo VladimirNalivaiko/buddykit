@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-18",
+ "changedAt": "2026-12-19",
  "models": [
   {
    "provider": "anthropic",
@@ -780,6 +780,23 @@
   {
    "provider": "google",
    "providerName": "Google",
+   "id": "gemini-helium",
+   "name": "Gemini Helium",
+   "family": "gemini",
+   "released": "2026-12-18",
+   "context": 1048576,
+   "input": 1.5,
+   "output": 7.5,
+   "cacheRead": 0.075,
+   "cacheWrite": null,
+   "reasoning": null,
+   "batch": 0.5,
+   "tiers": [],
+   "fast": null
+  },
+  {
+   "provider": "google",
+   "providerName": "Google",
    "id": "gemini-4-neon",
    "name": "Gemini 4 Neon",
    "family": "gemini",
@@ -873,6 +890,23 @@
    "input": 0.75,
    "output": 3.75,
    "cacheRead": 0.075,
+   "cacheWrite": null,
+   "reasoning": null,
+   "batch": 0.5,
+   "tiers": [],
+   "fast": null
+  },
+  {
+   "provider": "google",
+   "providerName": "Google",
+   "id": "gemini-3.1-flash-lite",
+   "name": "Gemini 3.1 Flash Lite",
+   "family": "gemini-flash-lite",
+   "released": "2026-05-07",
+   "context": 1048576,
+   "input": 0.25,
+   "output": 1.5,
+   "cacheRead": 0.025,
    "cacheWrite": null,
    "reasoning": null,
    "batch": 0.5,
@@ -1359,6 +1393,17 @@
    "reasoning": true,
    "tools": true,
    "url": "https://build.nvidia.com/models"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "prime-intellect/intellect-4:free",
+   "name": "INTELLECT-4 (free)",
+   "context": 1048576,
+   "released": "2026-12-19",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/prime-intellect/intellect-4:free"
   },
   {
    "provider": "openrouter",
