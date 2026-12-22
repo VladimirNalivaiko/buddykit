@@ -1,7 +1,41 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-20",
+ "changedAt": "2026-12-22",
  "models": [
+  {
+   "provider": "anthropic",
+   "providerName": "Anthropic",
+   "id": "claude-opus-5-6",
+   "name": "Claude Opus 5.6",
+   "family": "claude-opus",
+   "released": "2026-12-21",
+   "context": 1000000,
+   "input": 4,
+   "output": 20,
+   "cacheRead": 0.2,
+   "cacheWrite": 5,
+   "reasoning": null,
+   "batch": 0.5,
+   "tiers": [],
+   "fast": null
+  },
+  {
+   "provider": "anthropic",
+   "providerName": "Anthropic",
+   "id": "claude-sonnet-5-6",
+   "name": "Claude Sonnet 5.6",
+   "family": "claude-sonnet",
+   "released": "2026-12-21",
+   "context": 1000000,
+   "input": 2,
+   "output": 10,
+   "cacheRead": 0.1,
+   "cacheWrite": 2.5,
+   "reasoning": null,
+   "batch": 0.5,
+   "tiers": [],
+   "fast": null
+  },
   {
    "provider": "anthropic",
    "providerName": "Anthropic",
@@ -1437,6 +1471,17 @@
    "reasoning": false,
    "tools": true,
    "url": "https://openrouter.ai/scaledown/toolcall:free"
+  },
+  {
+   "provider": "openrouter",
+   "providerName": "OpenRouter",
+   "id": "particle-ai/particle-1:free",
+   "name": "Particle-1 (free)",
+   "context": 1048576,
+   "released": "2026-10-28",
+   "reasoning": true,
+   "tools": true,
+   "url": "https://openrouter.ai/particle-ai/particle-1:free"
   },
   {
    "provider": "openrouter",
