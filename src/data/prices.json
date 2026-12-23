@@ -1,6 +1,6 @@
 {
  "source": "https://models.dev/api.json",
- "changedAt": "2026-12-22",
+ "changedAt": "2026-12-23",
  "models": [
   {
    "provider": "anthropic",
@@ -1442,17 +1442,6 @@
   {
    "provider": "openrouter",
    "providerName": "OpenRouter",
-   "id": "scaledown/toolcall-fast:free",
-   "name": "Toolcall Fast (free)",
-   "context": 100000,
-   "released": "2026-12-15",
-   "reasoning": false,
-   "tools": true,
-   "url": "https://openrouter.ai/scaledown/toolcall-fast:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
    "id": "recursive/flint-v1.1:free",
    "name": "Flint 1.1 (free)",
    "context": 262144,
@@ -1504,17 +1493,6 @@
    "reasoning": true,
    "tools": true,
    "url": "https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free"
-  },
-  {
-   "provider": "openrouter",
-   "providerName": "OpenRouter",
-   "id": "z-ai/glm-5.3:free",
-   "name": "GLM 5.3 (free)",
-   "context": 1048576,
-   "released": "2026-08-14",
-   "reasoning": true,
-   "tools": true,
-   "url": "https://openrouter.ai/z-ai/glm-5.3:free"
   },
   {
    "provider": "openrouter",
